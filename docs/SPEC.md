@@ -55,7 +55,7 @@ Three tabs, always in the same place, always with text labels: **Now**, **List**
 
 A weekday name on that same weekday: a repeat starts today (`trash every thursday` typed on a Thursday shows now), while a due date means next week (`email Sam friday` typed on a Friday), because people say "today" for today. "Today" is the user's day, so at 1 am it is still the day before.
 
-- `guess(title)` fills in effort, minutes and hands-on from a short keyword list (dishes: easy, 5 minutes, hands-on; taxes: hard, 60 minutes, desk). Unknown words stay empty; the suggestion code assumes medium and 20 minutes. Anything the user sets wins.
+- `guess(title)` fills in effort, minutes and hands-on from a short keyword list (dishes: easy, 5 minutes, hands-on; taxes: hard, 60 minutes, desk). Unknown words stay empty; the suggestion code assumes medium and 20 minutes. Anything the user sets wins. Guesses fill gaps when a task is read; they are never stored or synced, so the row editor shows unset fields as unset.
 - `?add=some text` in the URL opens the app with the field filled in. It never saves without a tap. Android's share menu and app shortcuts use this. iOS supports neither for web apps [6].
 
 ### 3.2 Voice
