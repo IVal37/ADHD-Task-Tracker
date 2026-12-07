@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+import { repeat, seed, task } from './idb.ts'
 import { litCount } from './lit.ts'
 
 const screens = [
@@ -13,7 +14,7 @@ for (const s of screens) {
     await expect(page.getByRole('heading', { level: 1, name: s.name, includeHidden: true })).toBeAttached()
     await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(['Now', 'List', 'Repeats'])
     await expect(page.locator('.tabs [aria-current="page"]')).toHaveText(s.tab)
-    expect(await litCount(page), 'nothing is lit in Phase 0').toBe(0)
+    expect(await litCount(page), 'nothing is lit at rest').toBe(0)
   })
 }
 
@@ -105,6 +106,44 @@ test('the app fits the screen without sideways scroll', async ({ page }) => {
   }
 })
 
+const demo = {
+  repeats: [
+    repeat(1, { title: 'Take meds' }),
+    repeat(2, { title: 'Dishes' }),
+    repeat(3, { title: 'Trash', freq: 'weekly', weekdays: [4], starts_on: '2026-12-03' }),
+  ],
+  tasks: [
+    task(1, { title: 'Email landlord', due_on: '2026-12-08' }),
+    task(2, { title: 'Return shoes' }),
+    task(3, { title: 'Find the warranty for the dishwasher and send it to the building manager', skips: 3 }),
+    task(4, { title: 'Refill meds', status: 'done', done_at: '2026-12-07T16:00:00Z' }),
+  ],
+}
+
+/** List with an open row and the capture choices showing: the busiest Phase 2 state. */
+async function busyList(page: Page) {
+  await page.clock.install({ time: new Date('2026-12-07T09:00:00-08:00') })
+  await seed(page, '#/list', demo)
+  await page.getByRole('button', { name: demo.tasks[2].title, exact: true }).click()
+  await page.getByRole('textbox', { name: "What's on your mind?" }).fill('Water plants every 3 days')
+  await page.getByRole('textbox', { name: "What's on your mind?" }).press('Enter')
+  await expect(page.getByRole('group', { name: 'How often' })).toBeVisible()
+}
+
+test('a busy List keeps 16px text, 48px buttons and no sideways scroll', async ({ page }) => {
+  await busyList(page)
+  const problems = await page.evaluate(() => ({
+    smallText: [...document.querySelectorAll('body *')]
+      .filter(el => [...el.childNodes].some(n => n.nodeType === Node.TEXT_NODE && n.textContent?.trim()))
+      .filter(el => parseFloat(getComputedStyle(el).fontSize) < 16).map(el => el.textContent),
+    shortTargets: [...document.querySelectorAll('button, a, input:not([type="checkbox"]), label.box')]
+      .filter(el => el.getBoundingClientRect().height > 1 && el.getBoundingClientRect().height < 48)
+      .map(el => el.outerHTML.slice(0, 80)),
+    scrolls: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  }))
+  expect(problems).toEqual({ smallText: [], shortTargets: [], scrolls: false })
+})
+
 // Set SCREENSHOT_DIR to save phone screenshots in both themes for a visual check.
 test('screenshots', async ({ page }, info) => {
   const dir = process.env.SCREENSHOT_DIR
@@ -116,6 +155,33 @@ test('screenshots', async ({ page }, info) => {
       await page.screenshot({ path: `${dir}/${name}-${scheme === 'light' ? 'day' : 'dusk'}.png` })
     }
   }
+})
+
+test('screenshots of a used List', async ({ page }, info) => {
+  const dir = process.env.SCREENSHOT_DIR
+  test.skip(!dir || info.project.name !== 'phone', 'only with SCREENSHOT_DIR, at phone size')
+  await page.clock.install({ time: new Date('2026-12-07T09:00:00-08:00') })
+  await seed(page, '#/list', demo)
+  const shot = async (name: string) => {
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.screenshot({ path: `${dir}/${name}-${scheme === 'light' ? 'day' : 'dusk'}.png` })
+    }
+  }
+  const field = page.getByRole('textbox', { name: "What's on your mind?" })
+  await expect(page.getByRole('checkbox', { name: 'Return shoes' })).toBeVisible()
+  await shot('list-used')
+  await field.fill('Book the dentist')
+  await shot('typing')
+  await field.press('Enter')
+  await expect(page.getByRole('group', { name: 'How often' })).toBeVisible()
+  await shot('saved')
+  await page.clock.runFor(9000)
+  await page.getByRole('button', { name: 'Email landlord', exact: true }).click()
+  await shot('editor')
+  await page.getByRole('button', { name: 'Email landlord', exact: true }).click()
+  await page.getByRole('checkbox', { name: 'Return shoes' }).click()
+  await shot('undo')
 })
 
 test('the lit counter sees a lit background and a lit border', async ({ page }) => {
