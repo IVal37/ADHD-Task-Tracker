@@ -28,6 +28,7 @@ create table public.repeats (
   minutes        smallint check (minutes between 1 and 480),
   hands_on       boolean,
   important      boolean not null default false,
+  first_step     text check (char_length(first_step) <= 300),
   created_at     timestamptz not null default now(),
   updated_at     timestamptz not null default now(),
   deleted_at     timestamptz,
