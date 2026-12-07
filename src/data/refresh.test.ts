@@ -105,10 +105,10 @@ test('two refreshes at the same moment create no duplicates', async () => {
 
 test('copies carry their repeat, and sync gets inserts and guarded lapses', async () => {
   setSignedIn(true)
-  await db.repeats.update(id(1), { effort: 1, important: true })
+  await db.repeats.update(id(1), { effort: 1, important: true, first_step: 'open the box' })
   await refreshRepeats(first, now)
   const [daily] = await openFor(rules[0])
-  expect(daily).toMatchObject({ title: 'repeat 1', effort: 1, important: true, expires_on: first, due_on: null })
+  expect(daily).toMatchObject({ title: 'repeat 1', effort: 1, important: true, first_step: 'open the box', expires_on: first, due_on: null })
   await db.outbox.clear()
   await refreshRepeats(addDays(first, 1), now)
   const queued = await db.outbox.toArray()
