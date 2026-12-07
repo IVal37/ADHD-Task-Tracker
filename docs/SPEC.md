@@ -306,7 +306,7 @@ Each phase ends with something usable on a phone. Run `npm run check` and `npm r
 Done when: the Pages address loads, installs on a phone, opens without browser bars, and `check` runs in CI.
 
 **Phase 1: data on the device.** Dexie tables matching the SQL, `repeats.ts` and `suggest.ts` wired in, `parseCapture` and `guess` with tests.
-Done when: supplied tests pass; every row of the capture table is a test; moving the clock forward 40 days leaves one open copy of each repeat.
+Done when: supplied tests pass; every row of the capture table is a test; moving the clock forward 40 days leaves at most one open copy of each repeat, and exactly one when it's live that day (a weekday repeat rests at the weekend).
 
 **Phase 2: capture and List.** Section 3.1 and 3.3, plus browser speech.
 Done when: from a cold open, a typed task is saved in two actions (type, Add); it works in airplane mode; a 100-task list still shows at most 20 rows at rest.
