@@ -39,7 +39,9 @@ Three tabs, always in the same place, always with text labels: **Now**, **List**
 
 - One field, "What's on your mind?", and a mic button. Enter or **Add** saves immediately as a one-time task.
 - After saving, the bar shows the task with four choices for 8 seconds: **One time** (selected), **Daily**, **Weekly**, **Monthly**. One tap changes it. Ignoring it is fine. The field is already clear and focused for the next thought.
-- Choosing Daily, Weekly or Monthly turns the task into a repeat anchored to today, so it shows today and next refreshes tomorrow, in a week or in a month.
+- Choosing Daily, Weekly or Monthly turns the task into a repeat anchored to today, so it shows today and next refreshes tomorrow, in a week or in a month. A due date is dropped. The saved task is soft-deleted and the repeat makes its own copy, because copy ids are derived from the repeat; choosing One time again restores the original task.
+- If the words already made another rule ("every 3 days"), none of the four is selected and the bar shows the rule.
+- The field is not focused when the app opens, so the keyboard never covers Now. On a phone, "type" includes the tap into the field.
 - `parseCapture(text, today)` understands plain phrases. It is a small rule-based parser, not AI. If unsure, keep the text as typed.
 
 | Typed or spoken | Result |
@@ -56,7 +58,7 @@ Three tabs, always in the same place, always with text labels: **Now**, **List**
 A weekday name on that same weekday: a repeat starts today (`trash every thursday` typed on a Thursday shows now), while a due date means next week (`email Sam friday` typed on a Friday), because people say "today" for today. "Today" is the user's day, so at 1 am it is still the day before.
 
 - `guess(title)` fills in effort, minutes and hands-on from a short keyword list (dishes: easy, 5 minutes, hands-on; taxes: hard, 60 minutes, desk). Unknown words stay empty; the suggestion code assumes medium and 20 minutes. Anything the user sets wins. Guesses fill gaps when a task is read; they are never stored or synced, so the row editor shows unset fields as unset.
-- `?add=some text` in the URL opens the app with the field filled in. It never saves without a tap. Android's share menu and app shortcuts use this. iOS supports neither for web apps [6].
+- `?add=some text` in the URL opens the app with the field filled in, then leaves the URL, so a reload doesn't fill it again. It never saves without a tap. Android's share menu and app shortcuts use this. iOS supports neither for web apps [6].
 
 ### 3.2 Voice
 
@@ -65,6 +67,8 @@ The mic must work on an iPhone home-screen app, where browser speech recognition
 1. **Keyboard dictation.** The field is a normal text input, so the phone's own dictation key always works. Nothing to build.
 2. **Browser speech** (`SpeechRecognition`). Try it when the mic is tapped. If it errors, or gives no start event within 2 seconds, remember that on this device and use layer 3 from then on. Checking that the API exists is not enough.
 3. **Cloud transcription.** Record with `MediaRecorder` (up to 60 seconds), send to the `transcribe` Edge Function, return text. Safari records MP4 and Chrome records WebM, so accept both. Requires sign-in. Free accounts get 60 clips a month.
+
+Layer 2 is marked as failed on a device only for a missing start event, `service-not-allowed`, `audio-capture` or `language-not-supported`. Hearing nothing or a refused mic is not a device failure. Offline, don't try. Until layer 3 exists (Phase 6), a failed device gets the dictation hint.
 
 Voice text goes into the field for a quick look before Add. If nothing was heard, say "Didn't catch that. Try again or type it." If the phone is offline or signed out, point to the keyboard's dictation key.
 
@@ -91,11 +95,15 @@ Voice text goes into the field for a quick look before Add. If nothing was heard
 ```
 
 - Four sections in fixed order, each its own full-width band with a large heading and 32px between bands. Sections never reorder. Custom intervals go under Daily up to 6 days, Weekly from 7 to 27, and Monthly from 28.
-- At most 5 rows per section, then "Show N more". Sort by due date, then important, then oldest.
+- At most 5 rows per section, then "Show N more". Sort by due date, then important, then oldest. A repeat's copy sorts by its last day; no date sorts last.
+- The label on the right reads "today", "tomorrow", a weekday within 6 days, or a date. A past due date reads "today": nothing is ever shown as overdue. A repeat's copy reads "until Wed", or nothing if it ends today.
+- A section's number counts open, unhidden tasks. Empty sections say "Nothing left today", "Nothing left this week", "Nothing left this month" and "Nothing here yet".
+- **Done today: N** is a button. It lists today's finished tasks with their boxes ticked; unticking one reopens it.
 - Tap a section heading to fold it. The app remembers.
 - Tap the box to complete it. The row stays for 4 seconds with **Undo**, then leaves.
-- Tap the title to open the row in place: first step, time (5, 20, 60), effort (easy, medium, hard), important, due date, repeat, **Not today**, **Not needed**. One row open at a time.
-- **Not today** hides the task until tomorrow. **Not needed** sets it to `dropped`; a repeat still returns next period.
+- The box and the title are separate controls. Tap the title to open the row in place: first step, time (5, 20, 60), effort (easy, medium, hard), important, due date, repeat, **Not today**, **Not needed**. One row open at a time.
+- **Not today** hides the task until tomorrow and counts as one pass (`skips`). **Not needed** sets it to `dropped`; a repeat still returns next period. Both stay for 4 seconds with **Undo**.
+- On a repeat's copy there is no due date, and the repeat line shows the rule with a link to Repeats. After first step, time, effort or important changes, the row asks "Keep this for next time?" with **Every time** and **Just this one**. Ignoring it means just this one.
 - A task passed over 3 or more times shows one quiet line when opened: "Make it smaller, or let it go?"
 
 ### 3.4 Repeats
