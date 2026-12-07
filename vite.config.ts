@@ -36,6 +36,9 @@ export default defineConfig({
         scope: './',
         background_color: tokens.groundDay,
         theme_color: tokens.groundDay,
+        // Android's share menu and long-press shortcut fill the capture field. Neither saves.
+        share_target: { action: './', method: 'GET', params: { title: 'title', text: 'text', url: 'url' } },
+        shortcuts: [{ name: copy.capture.shortcut, url: './?add=' }],
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },

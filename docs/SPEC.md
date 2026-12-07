@@ -68,7 +68,7 @@ The mic must work on an iPhone home-screen app, where browser speech recognition
 2. **Browser speech** (`SpeechRecognition`). Try it when the mic is tapped. If it errors, or gives no start event within 2 seconds, remember that on this device and use layer 3 from then on. Checking that the API exists is not enough.
 3. **Cloud transcription.** Record with `MediaRecorder` (up to 60 seconds), send to the `transcribe` Edge Function, return text. Safari records MP4 and Chrome records WebM, so accept both. Requires sign-in. Free accounts get 60 clips a month.
 
-Layer 2 is marked as failed on a device only for a missing start event, `service-not-allowed`, `audio-capture` or `language-not-supported`. Hearing nothing or a refused mic is not a device failure. Offline, don't try. Until layer 3 exists (Phase 6), a failed device gets the dictation hint.
+Layer 2 is marked as failed on a device only for a missing start event, `service-not-allowed`, `audio-capture` or `language-not-supported`. Hearing nothing or a refused mic is not a device failure. While the browser is still asking to allow the mic, wait 20 seconds for the start event, not 2. Offline, don't try. Until layer 3 exists (Phase 6), a failed device gets the dictation hint.
 
 Voice text goes into the field for a quick look before Add. If nothing was heard, say "Didn't catch that. Try again or type it." If the phone is offline or signed out, point to the keyboard's dictation key.
 

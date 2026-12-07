@@ -181,3 +181,11 @@ test('device preferences are never queued', async () => {
   expect(await getLocal('folded')).toEqual(['monthly'])
   expect(await db.outbox.count()).toBe(0)
 })
+
+test('making a finished task repeat keeps the record that it was done', async () => {
+  const thing = await saved('stretch')
+  await completeTask(thing.taskId!, now)
+  await setKind(thing, 'daily', today, now)
+  expect(await db.tasks.get(thing.taskId!)).toMatchObject({ status: 'done', deleted_at: null })
+  expect(await openTasks()).toHaveLength(1)
+})

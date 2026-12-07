@@ -143,7 +143,8 @@ export async function setKind(saved: Saved, kind: Kind, today: string, now: Date
     return { title, taskId, repeatId: null }
   }
   if (repeatId) await removeRepeat(repeatId, now)
-  else await changeTask(taskId!, { deleted_at: now.toISOString() }, now)
+  // One already finished stays in the record.
+  else if ((source as TaskRow).status === 'open') await changeTask(taskId!, { deleted_at: now.toISOString() }, now)
   const id = await createRepeat({ ...anchoredRule(kind, today), ...details }, today, now)
   return { title, taskId, repeatId: id }
 }
