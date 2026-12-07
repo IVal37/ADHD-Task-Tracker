@@ -50,6 +50,16 @@ function draft(rule: Rule, today: string): RepeatDraft {
   return { freq, weekdays, month_day, interval_days, starts_on: firstOccurrence(r, today) }
 }
 
+export const KINDS = ['once', 'daily', 'weekly', 'monthly'] as const
+export type Kind = (typeof KINDS)[number]
+
+/** The rule behind the Daily, Weekly and Monthly choices: anchored to today. */
+export function anchoredRule(kind: Exclude<Kind, 'once'>, today: string): RepeatDraft {
+  if (kind === 'weekly') return draft({ freq: 'weekly', weekdays: [weekday(today)] }, today)
+  if (kind === 'monthly') return draft({ freq: 'monthly', month_day: Number(today.slice(8)) }, today)
+  return draft({ freq: 'daily' }, today)
+}
+
 export function parseCapture(text: string, today: string): Capture {
   const typed = text.trim()
   const asTyped: Capture = { title: typed, due_on: null, repeat: null }
