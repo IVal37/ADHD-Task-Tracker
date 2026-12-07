@@ -180,7 +180,7 @@ How refresh works is already written in `src/lib/repeats.ts`:
 
 ### 3.6 First run
 
-1. If it's an iPhone browser tab, show how to add it to the home screen first, with "Continue in browser" below. Safari and the installed app do not share storage [6], so tasks added before installing would be left behind.
+1. If it's an iPhone browser tab, show how to add it to the home screen first, with "Continue in browser" below. Safari and the installed app do not share storage [6], so tasks added before installing would be left behind. "Continue in browser" must also say plainly that Safari deletes a site's data after 7 days without a tap on it [10]; the installed app is exempt. The app asks for persistent storage on open, but WebKit does not document that this lifts the 7-day limit.
 2. "What's one thing on your mind?" Save it.
 3. "Want any of these to come back by themselves?" Take meds, Dishes, Trash, Laundry, Pay bills. Nothing preselected. **Add these** or **Skip**.
 4. Land on Now. No tour, no account.
@@ -362,3 +362,4 @@ Done when: no axe violations; VoiceOver can add, start and finish a task; a firs
 7. [WebKit bug 225298](https://bugs.webkit.org/show_bug.cgi?id=225298) and an [Apple developer forum report](https://developer.apple.com/forums/thread/748048). We found no confirmation that it's fixed, so test on a device.
 8. [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
 9. [Supabase changelog](https://supabase.com/changelog), including the [explicit grants change](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically) and [new API keys](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys).
+10. WebKit's [tracking prevention](https://webkit.org/tracking-prevention/) and [storage policy](https://webkit.org/blog/14403/updates-to-storage-policy/) pages.
