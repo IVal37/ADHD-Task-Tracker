@@ -123,7 +123,7 @@ How refresh works is already written in `src/lib/repeats.ts`:
 
 "Just pick something" skips all three and assumes OK, Fine, 20 minutes. Answers last 3 hours or until the day turns over. They are stored in IndexedDB only.
 
-**Two suggestions.** The first is always the easier one, and the only lit thing.
+**Two suggestions.** The first is the one to start with, and the only lit thing. It is usually the easier one, but a task due today can put a harder one first.
 
 ```
  ┌───────────────────────────────────┐
@@ -143,7 +143,7 @@ How refresh works is already written in `src/lib/repeats.ts`:
 ```
 
 - `suggest()` in `src/lib/suggest.ts` does the picking. It is deterministic, so the same inputs give the same answer.
-- Low energy gets two easy tasks. High energy gets a warm-up and a hard one. Low or stressed lowers the bar by one step.
+- Low energy favours easy tasks, and the second is never harder than medium. High energy gets a warm-up and a hard one. Low or stressed lowers the bar by one step.
 - If the second pick is also easy, its label reads "Or this one".
 - If nothing fits the time, `justStart` is true and the label reads "Just 5 minutes of it".
 - **Something else** passes both picks for this check-in and adds one to `skips`, at most once per task per day. When everything has been passed: "That's everything. Start again, or rest."
