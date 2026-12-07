@@ -1,0 +1,362 @@
+# Sidedoor: product and build spec
+
+Written 6 December 2026. "Sidedoor" is a working name: when the front door (the dreaded task) is stuck, go in the side.
+
+## 1. What we are building
+
+People with ADHD often know exactly what to do and still can't start. Most task apps answer with more list. Sidedoor answers with one place to look.
+
+It has four parts:
+
+1. **Capture.** Type or speak a thought and it's saved. Sorting is optional.
+2. **Repeats.** Daily, weekly and monthly tasks put themselves back on the list at the right time.
+3. **Now.** Three taps about energy, mood and time, then two suggestions: one easy, one bigger.
+4. **Avoid mode.** Name the task you're dodging, and the app uses that urge to get other important things done.
+
+**Not in version 1:** projects, tags, subtasks, shared lists, calendar sync, themes to customise, chat. Each adds setup, and setup becomes a way to avoid the work.
+
+## 2. Why it works this way
+
+| Finding | What we do about it | Strength |
+|---|---|---|
+| Adults with ADHD said starting is hard even when they know what to do, setup is too complicated, notifications add load, and organising the app can replace doing the task [1] | One-field capture, no required setup, one daily nudge at most | 22 interviews |
+| Shown 13 design ideas, people most often chose a "brain weather" view, company while working, pause days and gentle streaks [1] | Check-in, rest days, a total that never resets | 20 people, our tally |
+| Sensitivity to delay and low perceived task value helped explain the link between ADHD symptoms and procrastination [2] | Short tasks first, instant visible completion | Survey of 640, not cause and effect |
+| Adults with ADHD carried out fewer of their own real-life intentions [3] | Repeats return by themselves; capture takes seconds | Clinical study |
+| Tasks people escape into are hands-on, familiar, visibly progressing and clearly finished [4] | The scoring prefers those traits when energy is low | Clinician's observation |
+| Putting off one big task can drive useful work on others ("structured procrastination") [5] | Avoid mode | An essay, not a trial |
+
+Two honest limits:
+
+- Avoid mode is a reasonable bet, not proven treatment. The same clinician [4] calls this "sneaky avoidance", because the priority task still isn't done. So avoid mode favours tasks that matter, and later offers a tiny piece of the avoided one.
+- The visual rules in section 5 are design judgement, guided by W3C's [cognitive accessibility guidance](https://www.w3.org/TR/coga-usable/). Test them with real users.
+
+## 3. Screens and behaviour
+
+Three tabs, always in the same place, always with text labels: **Now**, **List**, **Repeats**. The capture bar sits above the tabs on every screen except Doing. Settings is a text link at the top of List and Repeats.
+
+### 3.1 Capture
+
+- One field, "What's on your mind?", and a mic button. Enter or **Add** saves immediately as a one-time task.
+- After saving, the bar shows the task with four choices for 8 seconds: **One time** (selected), **Daily**, **Weekly**, **Monthly**. One tap changes it. Ignoring it is fine. The field is already clear and focused for the next thought.
+- Choosing Daily, Weekly or Monthly turns the task into a repeat anchored to today, so it shows today and next refreshes tomorrow, in a week or in a month.
+- `parseCapture(text, today)` understands plain phrases. It is a small rule-based parser, not AI. If unsure, keep the text as typed.
+
+| Typed or spoken | Result |
+|---|---|
+| `call mom tomorrow` | One time, "call mom", due tomorrow |
+| `take meds every day` | Daily, "take meds" |
+| `trash every thursday` | Weekly on Thursday, first shows on the next Thursday |
+| `pay rent monthly on the 1st` | Monthly on day 1 |
+| `water plants every 3 days` | Interval of 3 days |
+| `gym on weekdays` | Daily, Monday to Friday |
+| `read Daily Stoic` | One time, unchanged. "Daily" only counts as "every day", or as the last word |
+| `email Sam friday` | One time, due on the coming Friday |
+
+- `guess(title)` fills in effort, minutes and hands-on from a short keyword list (dishes: easy, 5 minutes, hands-on; taxes: hard, 60 minutes, desk). Unknown words stay empty; the suggestion code assumes medium and 20 minutes. Anything the user sets wins.
+- `?add=some text` in the URL opens the app with the field filled in. It never saves without a tap. Android's share menu and app shortcuts use this. iOS supports neither for web apps [6].
+
+### 3.2 Voice
+
+The mic must work on an iPhone home-screen app, where browser speech recognition has a history of being present but failing [7]. Use three layers:
+
+1. **Keyboard dictation.** The field is a normal text input, so the phone's own dictation key always works. Nothing to build.
+2. **Browser speech** (`SpeechRecognition`). Try it when the mic is tapped. If it errors, or gives no start event within 2 seconds, remember that on this device and use layer 3 from then on. Checking that the API exists is not enough.
+3. **Cloud transcription.** Record with `MediaRecorder` (up to 60 seconds), send to the `transcribe` Edge Function, return text. Safari records MP4 and Chrome records WebM, so accept both. Requires sign-in. Free accounts get 60 clips a month.
+
+Voice text goes into the field for a quick look before Add. If nothing was heard, say "Didn't catch that. Try again or type it." If the phone is offline or signed out, point to the keyboard's dictation key.
+
+### 3.3 List
+
+```
+ Done today: 3                Settings
+
+ Daily                               2
+ [ ] Take meds
+ [ ] Dishes
+ ─────────────────────────────────────
+ Weekly                              1
+ [ ] Trash                 until Wed
+ ─────────────────────────────────────
+ Monthly                             0
+ Nothing left this month
+ ─────────────────────────────────────
+ One time                            9
+ [ ] Email landlord          tomorrow
+ [ ] Return shoes
+ ... 3 more rows
+ Show 4 more
+```
+
+- Four sections in fixed order, each its own full-width band with a large heading and 32px between bands. Sections never reorder. Custom intervals go under Daily up to 6 days, Weekly from 7 to 27, and Monthly from 28.
+- At most 5 rows per section, then "Show N more". Sort by due date, then important, then oldest.
+- Tap a section heading to fold it. The app remembers.
+- Tap the box to complete it. The row stays for 4 seconds with **Undo**, then leaves.
+- Tap the title to open the row in place: first step, time (5, 20, 60), effort (easy, medium, hard), important, due date, repeat, **Not today**, **Not needed**. One row open at a time.
+- **Not today** hides the task until tomorrow. **Not needed** sets it to `dropped`; a repeat still returns next period.
+- A task passed over 3 or more times shows one quiet line when opened: "Make it smaller, or let it go?"
+
+### 3.4 Repeats
+
+Where rules are managed, separate from the things to do. Grouped Daily, Weekly, Monthly, Custom. Each row shows the title and a plain rule, such as "Every Thursday". Tap to edit, pause or delete.
+
+How refresh works is already written in `src/lib/repeats.ts`:
+
+- Each occurrence has a first day and a last day. When a new period starts, a new one appears and any unfinished old one becomes `lapsed`. There is never more than one open copy.
+- The day turns over at 4 am by default, not midnight. The user can change it.
+- The 31st means the last day of shorter months.
+- Ids are derived from the repeat and the date, so two phones create the same row, not two.
+- **Call `refresh()`** on open, when the app regains focus, after a sync, and when `localDay()` changes while open. No server job is needed.
+- **On creating** a repeat, set `starts_on = firstOccurrence(repeat, today)`.
+- **On changing a schedule**, set `starts_on = firstOccurrence(repeat, tomorrow)`, and shorten the current occurrence so `expires_on` is no later than the day before that.
+- **On resuming** a paused repeat, reopen the current occurrence if pausing had lapsed it.
+
+### 3.5 Now
+
+**Check-in.** One question at a time, inside the lit area. Each tap moves on.
+
+1. "How's your energy?" Flat, OK, Charged
+2. "How's your head?" Low, Stressed, Scattered, Fine
+3. "How long have you got?" 5 minutes, 20 minutes, An hour
+
+"Just pick something" skips all three and assumes OK, Fine, 20 minutes. Answers last 3 hours or until the day turns over. They are stored in IndexedDB only.
+
+**Two suggestions.** The first is always the easier one, and the only lit thing.
+
+```
+ ┌───────────────────────────────────┐
+ │                                   │  lit
+ │  Refill meds                      │
+ │  5 minutes, easy                  │
+ │                                   │
+ │  [ Start ]                        │
+ └───────────────────────────────────┘
+
+   Or something bigger
+   Email landlord                Start
+
+   Something else     Avoiding something?
+
+   Due today: Pay rent
+```
+
+- `suggest()` in `src/lib/suggest.ts` does the picking. It is deterministic, so the same inputs give the same answer.
+- Low energy gets two easy tasks. High energy gets a warm-up and a hard one. Low or stressed lowers the bar by one step.
+- If the second pick is also easy, its label reads "Or this one".
+- If nothing fits the time, `justStart` is true and the label reads "Just 5 minutes of it".
+- **Something else** passes both picks for this check-in and adds one to `skips`, at most once per task per day. When everything has been passed: "That's everything. Start again, or rest."
+- Deadlines are never hidden by low energy. Anything due today that isn't a pick appears as one plain line.
+- Empty list: "Nothing here yet. Add one thing that's on your mind."
+
+**Avoid mode.** "Avoiding something?" opens the user's open tasks, important ones first. Tap the one being dodged.
+
+- It leaves the suggestions. A quiet line reads "Leaving alone: Taxes", with **Undo**.
+- The other picks now come from tasks that are important or due soon, when there are at least two. The difficulty goes up one step if energy is OK or better.
+- After 2 completed tasks, the quiet line becomes an offer, once: "Two minutes of Taxes?" with **Start** and **Not today**. If the task has no first step, ask "What's the very first move?" with one field.
+- If the avoided task is due today or tomorrow, the line says so from the start: "Leaving alone: Taxes, due tomorrow". Be honest, not loud.
+- Avoid mode ends when the check-in expires, or when the user taps Undo.
+
+**Doing.** Start opens a screen with nothing else on it: no tabs, no capture bar.
+
+```
+   Refill meds
+   First: open the pharmacy app
+
+   ████████████░░░░░░░░░░
+
+   [ Done ]
+   Stop here              Add a thought
+```
+
+- The bar fills over the estimated time, with no numbers unless tapped. When full it stops. No alarm.
+- **Stop here** returns to Now and keeps the task open. The line reads "Started. That counts."
+- **Add a thought** opens the capture field, saves, and returns. This catches distractions without leaving.
+- Keep the screen awake while Doing, where supported.
+- **Done** gives one 200ms movement, then new suggestions and "Done today: 4".
+
+**Rest day.** A link under the suggestions. Until the day turns over, Now shows only things due today, and no nudge is sent. It syncs as `rest_on`, because the server sends the nudge.
+
+### 3.6 First run
+
+1. If it's an iPhone browser tab, show how to add it to the home screen first, with "Continue in browser" below. Safari and the installed app do not share storage [6], so tasks added before installing would be left behind.
+2. "What's one thing on your mind?" Save it.
+3. "Want any of these to come back by themselves?" Take meds, Dishes, Trash, Laundry, Pay bills. Nothing preselected. **Add these** or **Skip**.
+4. Land on Now. No tour, no account.
+
+### 3.7 Settings
+
+Account and sync, day start time, daily nudge, theme (system, day, dusk), lower contrast for the lit area, export everything as JSON, delete account.
+
+**Daily nudge:** off by default, one a day, at a time the user picks. On iPhone it only works after adding to the home screen [6], so hide the option until then. The text is generic, because lock screens are public: "Two small things are ready when you are."
+
+## 4. Architecture
+
+```
+ PWA (static files on GitHub Pages)
+   screens ── src/lib (pure rules)
+      │
+   Dexie: tasks, repeats, checkins*, settings, outbox     * never synced
+      │
+   sync ── Supabase: Auth, Postgres with RLS, Edge Functions, Cron
+```
+
+**GitHub Pages**
+
+- Deploy with GitHub Actions on push to `main`: run `check`, build, publish.
+- Read the Vite `base` from an environment variable: `/<repo>/` at first, `/` once the custom domain is on.
+- Pages has no server routing. Use hash routes: `#/now`, `#/list`, `#/repeats`.
+- **Connect the custom domain before inviting anyone.** Home-screen installs, local data and push permission are tied to the web address. With the domain in place, changing hosts later is only a DNS change.
+- GitHub does not allow Pages to host commercial software as a service [8]. It is fine for the free beta. Phase 8 moves hosts before charging.
+
+**Sign-in**
+
+- Optional until the user wants sync or cloud voice. Before that, everything is on the device.
+- Use a 6-digit emailed code (`signInWithOtp`, then `verifyOtp`), not a magic link. A link opens in Safari, which leaves the installed app signed out.
+- The code only appears if the email templates include `{{ .Token }}`. Edit both the Magic Link and Confirm Signup templates. New free projects can't edit templates on Supabase's built-in email [9], so set up custom SMTP first.
+- On first sign-in, upload everything on the device. Update the profile's time zone from the browser.
+
+**Sync**
+
+- Writes go to Dexie and an `outbox` row in one transaction. Flush when online, on focus and after each write.
+- Creates are inserts that ignore duplicate ids. Updates send only changed fields. Retrying is always safe.
+- A lapse is sent with the condition `status = 'open'`, so a phone that was offline can't undo a completion.
+- Pull rows with `updated_at` after the last pull, minus 2 minutes of overlap, and skip rows with a pending outbox change. If the last pull was over 30 days ago, replace local data with a full pull after flushing.
+- Order on open: flush, pull, `refresh()`. Offline: just `refresh()`.
+- The last change to reach the server wins, per field. That is enough for one person with two devices.
+- On sign-out, flush, then clear local data. If unsynced changes remain, say so first.
+
+**Database:** `supabase/migrations/20261206000000_init.sql` is ready to run. Deletes are soft (`deleted_at`). A weekly cron job removes tasks deleted more than 30 days ago.
+
+**Edge Functions**
+
+| Function | Who can call it | Does |
+|---|---|---|
+| `transcribe` | Signed-in user | Checks the cap with `take_usage`, sends audio to a speech API, returns text. Stores nothing. Rejects over 2 MB |
+| `send-nudges` | Cron, with a shared secret | Every 5 minutes, finds users whose local nudge time just passed and who aren't on a rest day, sends web push, sets `last_nudged_on`, deletes dead subscriptions |
+| `delete-account` | Signed-in user | Deletes the auth user; everything else cascades |
+| Paid functions | See LAUNCH.md | Phase 8 only |
+
+Restrict CORS to the app's own addresses. Never log titles, audio or transcripts.
+
+**Speech provider:** start with Groq `whisper-large-v3-turbo`, [listed at about $0.04 per hour of audio](https://lumevoice.com/blog/best-speech-to-text-api/). It handles English and Spanish. Keep the provider behind one function so it can be swapped.
+
+**Keys:** use `sb_publishable_` and `sb_secret_` keys. The older `anon` and `service_role` keys are being retired.
+
+## 5. Design
+
+`docs/design-reference.html` shows Now and List in both themes. Open it before building any screen and match it.
+
+**The idea: a lit doorway at dusk.** The whole interface is quiet blue-grey. One area is lit, the colour of a lamp behind a door, and it is always the next thing to do. Colour carries no other meaning, so nobody has to learn a code.
+
+### Tokens
+
+| Token | Day | Dusk | Use |
+|---|---|---|---|
+| `--ground` | `#DFE6EC` | `#1F2D40` | Page |
+| `--band` | `#EEF2F5` | `#293950` | Section bands, fields |
+| `--ink` | `#1B2B3D` | `#E6ECF2` | Text |
+| `--quiet` | `#4A5C70` | `#A9B8C9` | Secondary text |
+| `--edge` | `#6F8194` | `#7488A0` | Checkbox and field borders |
+| `--lit` | `#FFC940` | `#FFC940` | The one lit area |
+| `--lit-soft` | `#E3D3A0` | `#CDBB86` | Replaces `--lit` in lower contrast mode |
+| `--on-lit` | `#1B2B3D` | `#1B2B3D` | Text and solid buttons on lit |
+
+All text pairs measure at least 5.4:1 and borders at least 3.1:1. In Day, the lit area also needs a 2px `--on-lit` border, because yellow on pale grey is weak for low vision.
+
+What is lit on each screen: the check-in or first suggestion on Now, the Done button on Doing, the Add button only while the capture field has text. While Add is lit, the suggestion behind it drops to `--band`. List and Repeats have nothing lit at rest.
+
+### Type
+
+One family: **Atkinson Hyperlegible Next**, drawn by the Braille Institute for telling letters apart. Self-host it with `@fontsource-variable/atkinson-hyperlegible-next`.
+
+| Role | Size and line height | Weight |
+|---|---|---|
+| Task on Now and Doing | 34/40 | 650 |
+| Section heading | 24/30 | 650 |
+| Task row, body, field | 18/26 | 450 |
+| Secondary | 16/22 | 450 |
+
+Nothing is smaller than 16px. Sentence case everywhere. Left aligned everywhere. Use rem, so phone text settings work.
+
+### Shape and layout
+
+- One column, 560px maximum, on desktop too. Empty space stays empty.
+- Spacing steps: 4, 8, 16, 32, 64. Screen edges 20px.
+- The lit area runs to the left edge of the screen with square corners, like a doorway. On Now it grows to fill the free height, with its text and Start button at the bottom, near the thumb. Bands are full width. Buttons have a 6px radius. No shadows.
+- Touch targets are at least 48px high. The main action sits in the lower half of the screen.
+- Icons: only the mic and the checkmark, drawn as inline SVG.
+
+### Motion and sound
+
+- Motion only answers a tap, lasts 200ms or less, and moves one thing. Under `prefers-reduced-motion`, state changes are instant.
+- The Doing bar moves in steps, once a minute, not continuously.
+- No sound.
+
+### Accessibility
+
+WCAG 2.2 AA. Full keyboard use, a visible 3px focus ring in `--ink`, real buttons and checkboxes, and labels for screen readers. Announce saves politely with `aria-live`. The 8-second and 4-second choices stay open while focused, and the same actions remain available on the row afterwards.
+
+## 6. Build phases
+
+Each phase ends with something usable on a phone. Run `npm run check` and `npm run e2e` at the end of every phase.
+
+**Phase 0: live skeleton.** Scaffold, tokens, fonts, three empty tabs, manifest, icons, deploy workflow.
+Done when: the Pages address loads, installs on a phone, opens without browser bars, and `check` runs in CI.
+
+**Phase 1: data on the device.** Dexie tables matching the SQL, `repeats.ts` and `suggest.ts` wired in, `parseCapture` and `guess` with tests.
+Done when: supplied tests pass; every row of the capture table is a test; moving the clock forward 40 days leaves one open copy of each repeat.
+
+**Phase 2: capture and List.** Section 3.1 and 3.3, plus browser speech.
+Done when: from a cold open, a typed task is saved in two actions (type, Add); it works in airplane mode; a 100-task list still shows at most 20 rows at rest.
+
+**Phase 3: Repeats.** Section 3.4.
+Done when: daily, weekly, monthly and interval tasks appear and lapse correctly in end-to-end tests with a faked clock, including a schedule change, a pause and a 1 am open.
+
+**Phase 4: Now, avoid mode, Doing, first run.** Section 3.5 and 3.6. This is the heart of the app, so spend the most design time here.
+Done when: open to Start takes 4 taps or fewer with a check-in and 2 without; only one element uses `--lit` in every state, checked by a test; avoid mode never suggests the avoided task except in its one offer.
+
+**Phase 5: accounts and sync.** Apply the migration in its own commit, then sign-in, outbox, pull, export, delete account.
+Done when: `db:test` proves one user can't read or change another's rows, upgrade their own plan or reset usage; two browsers converge after both edit offline; deleting the account leaves no rows.
+
+**Phase 6: cloud voice and nudges.** `transcribe`, the voice fallback, web push, `send-nudges`.
+Done when: voice works from an installed iPhone app and an Android phone; the cap returns a clear message; a nudge arrives once, at the right local time, on both.
+
+**Phase 7: beta ready.** Accessibility pass, error and empty states, update prompt for new versions, a one-page site at `/about`, privacy page, feedback link, and beta counts.
+Beta counts: a `count` Edge Function adds one to a (random install id, day, event) row in a new `beta_counts` table that clients can't read. The only events are opened, added, checked in, started, done and avoid mode used. The install id is never linked to an account. Settings has an off switch.
+Done when: no axe violations; VoiceOver can add, start and finish a task; a first-time user gets to their first Done without help.
+
+**Stop here.** Run the beta in LAUNCH.md. Build Phase 8 only if the numbers say so.
+
+**Phase 8: paid tier.** Specified in LAUNCH.md.
+
+## 7. Starting the build
+
+1. Put these files in an empty GitHub repo, keeping the folders. On GitHub's free plan the repo must be public to use Pages.
+2. Open it in Claude Code, turn on plan mode, and paste:
+
+> Read CLAUDE.md and docs/SPEC.md fully. Plan Phase 0 only. List any step that needs me (accounts, keys, settings) first. Don't write code until I approve the plan.
+
+3. For each later phase, start a fresh session:
+
+> Read CLAUDE.md and docs/SPEC.md. Phases 0 to N are done. Plan Phase N+1, including its tests, and tell me about anything in the spec that looks wrong or unclear before you start.
+
+**What Izaak must do himself**
+
+| Before | Step |
+|---|---|
+| Phase 0 | Create the repo. In Settings, Pages, choose GitHub Actions as the source |
+| Phase 5 | Create a Supabase project. Set up an email provider such as Resend and enter it as custom SMTP. Edit the two email templates. Buy the domain, which the email provider also needs |
+| Phase 6 | Create a speech API key with a monthly spending limit. Test on a real iPhone and a real Android phone |
+| Phase 7 | Point the domain at Pages. Invite testers only after this |
+
+## Sources
+
+1. ["Understanding Challenges of Task Management for Adults with ADHD"](https://arxiv.org/html/2603.17258v1), 2026 preprint. Preference counts are our tally of its Table 4.
+2. ["What are you waiting for?"](https://cris.huji.ac.il/en/publications/what-are-you-waiting-for-roles-of-motivation-goal-orientation-and/), Hebrew University, survey of 640 adults.
+3. [Prospective memory and procrastination in adults with ADHD](https://link.springer.com/article/10.1007/s12402-018-0273-x).
+4. [Procrastivity and adult ADHD coping](https://www.psychologytoday.com/us/blog/rethinking-adult-adhd/202007/procrastivity-aka-sneaky-avoidance-and-adult-adhd-coping), Psychology Today.
+5. John Perry's structured procrastination essay, [discussed here](https://psychologytoday.com/nz/blog/dont-delay/200804/structured-procrastination-when-all-else-fails).
+6. [iOS web app compatibility notes](https://firt.dev/notes/pwa-ios/), Maximiliano Firtman.
+7. [WebKit bug 225298](https://bugs.webkit.org/show_bug.cgi?id=225298) and an [Apple developer forum report](https://developer.apple.com/forums/thread/748048). We found no confirmation that it's fixed, so test on a device.
+8. [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
+9. [Supabase changelog](https://supabase.com/changelog), including the [explicit grants change](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically) and [new API keys](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys).

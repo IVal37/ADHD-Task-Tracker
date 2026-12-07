@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sidedoor design reference</title>
+<!-- Static reference for Now and List. The app self-hosts the font instead of using this CDN link. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/atkinson-hyperlegible-next/index.css">
+<style>
+.day  { --ground:#DFE6EC; --band:#EEF2F5; --ink:#1B2B3D; --quiet:#4A5C70; --edge:#6F8194; --lit:#FFC940; --on-lit:#1B2B3D; --lit-edge:#1B2B3D }
+.dusk { --ground:#1F2D40; --band:#293950; --ink:#E6ECF2; --quiet:#A9B8C9; --edge:#7488A0; --lit:#FFC940; --on-lit:#1B2B3D; --lit-edge:#FFC940 }
+* { box-sizing:border-box; margin:0 }
+body { display:flex; flex-wrap:wrap; gap:24px; padding:24px; background:#8C99A6;
+  font:450 1.125rem/1.625rem "Atkinson Hyperlegible Next Variable", system-ui, sans-serif }
+.phone { width:390px; height:844px; background:var(--ground); color:var(--ink); display:flex; flex-direction:column; overflow:hidden }
+main { flex:1; overflow:hidden }
+button { font:inherit; color:inherit; background:none; border:0; min-height:48px; padding:0; text-align:left; cursor:pointer }
+button:focus-visible, input:focus-visible { outline:3px solid var(--ink); outline-offset:2px }
+.quiet { color:var(--quiet) } .small { font-size:1rem; line-height:1.375rem }
+.link { text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:1px }
+
+/* Now */
+.now { display:flex; flex-direction:column; padding-top:48px }
+.door { background:var(--lit); color:var(--on-lit); margin-right:20px; padding:64px 20px 20px;
+  border:2px solid var(--lit-edge); border-left:0; flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-start }
+.door h1 { font-size:2.125rem; line-height:2.5rem; font-weight:650; letter-spacing:-.01em; text-wrap:balance }
+.door p { margin:8px 0 32px }
+.start { background:var(--on-lit); color:#fff; border-radius:6px; padding:0 32px; min-height:56px; font-weight:650 }
+.door .start:focus-visible { outline-color:var(--on-lit) }
+.second { padding:32px 20px 0 }
+.row { display:flex; justify-content:space-between; align-items:center; gap:16px }
+.row > :first-child { flex:1 }
+.second .row button { font-weight:650 }
+.choices { display:flex; justify-content:space-between; padding:16px 20px 0 }
+.due { padding:8px 20px 16px }
+
+/* List */
+.list header { display:flex; justify-content:space-between; align-items:center; padding:20px 20px 12px }
+.list header p { font-weight:650 }
+.band { background:var(--band); padding:8px 20px; margin-bottom:32px }
+.band h2 { font-size:1.5rem; line-height:1.875rem; font-weight:650 }
+.band .row { min-height:48px }
+.task { display:flex; align-items:center; gap:16px; min-height:48px }
+.task input { appearance:none; width:26px; height:26px; border:2px solid var(--edge); border-radius:4px; flex:none }
+.task span:nth-of-type(1) { flex:1 }
+
+/* Capture and tabs */
+.capture { display:flex; gap:8px; padding:12px 20px; align-items:center }
+.capture input { flex:1; min-width:0; height:52px; font:inherit; color:var(--ink); background:var(--band); border:2px solid var(--edge); border-radius:6px; padding:0 16px }
+.capture input::placeholder { color:var(--quiet); opacity:1 }
+.mic { width:52px; height:52px; display:grid; place-items:center }
+nav { display:grid; grid-template-columns:repeat(3,1fr); padding:0 20px 24px }
+nav button { color:var(--quiet) } 
+nav button:nth-child(2) { text-align:center } nav button:nth-child(3) { text-align:right }
+nav [aria-current] { color:var(--ink); font-weight:650 }
+</style>
+</head>
+<body>
+<template id="foot">
+  <div class="capture">
+    <input aria-label="What's on your mind?" placeholder="What's on your mind?">
+    <button class="mic" aria-label="Speak a task"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+  </div>
+</template>
+<template id="now">
+  <main class="now">
+    <section class="door"><h1>Refill meds</h1><p>5 minutes, easy</p><button class="start">Start</button></section>
+    <section class="second"><p class="quiet small">Or something bigger</p>
+      <div class="row"><span>Email landlord</span><button class="link">Start</button></div></section>
+    <div class="choices small quiet"><button class="link">Something else</button><button class="link">Avoiding something?</button></div>
+    <p class="due">Due today: Pay rent</p>
+  </main>
+</template>
+<template id="list">
+  <main class="list">
+    <header><p>Done today: 3</p><button class="link quiet small">Settings</button></header>
+    <section class="band"><div class="row"><h2>Daily</h2><span class="quiet">2</span></div>
+      <label class="task"><input type="checkbox"><span>Take meds</span></label>
+      <label class="task"><input type="checkbox"><span>Dishes</span></label></section>
+    <section class="band"><div class="row"><h2>Weekly</h2><span class="quiet">1</span></div>
+      <label class="task"><input type="checkbox"><span>Trash</span><span class="quiet small">until Wed</span></label></section>
+    <section class="band"><div class="row"><h2>Monthly</h2><span class="quiet">0</span></div>
+      <p class="quiet" style="padding:8px 0">Nothing left this month</p></section>
+    <section class="band"><div class="row"><h2>One time</h2><span class="quiet">9</span></div>
+      <label class="task"><input type="checkbox"><span>Email landlord</span><span class="quiet small">tomorrow</span></label>
+      <label class="task"><input type="checkbox"><span>Return shoes</span></label></section>
+  </main>
+</template>
+<script>
+for (const [theme, screen] of [['day','now'],['day','list'],['dusk','now'],['dusk','list']]) {
+  const p = document.createElement('div'); p.className = 'phone ' + theme
+  p.append(document.getElementById(screen).content.cloneNode(true), document.getElementById('foot').content.cloneNode(true))
+  const nav = document.createElement('nav')
+  nav.innerHTML = ['Now','List','Repeats'].map(t => `<button${t.toLowerCase()===screen?' aria-current="page"':''}>${t}</button>`).join('')
+  p.append(nav); document.body.append(p)
+}
+</script>
+</body>
+</html>
