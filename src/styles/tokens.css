@@ -1,0 +1,70 @@
+/*
+  The only file with colour values (CLAUDE.md). Values are from SPEC section 5.
+  vite.config.ts reads the first two --ground values for the manifest and the
+  theme-color meta tags: first is Day, second is Dusk. Keep that order.
+*/
+
+:root {
+  --ground: #DFE6EC;
+  --band: #EEF2F5;
+  --ink: #1B2B3D;
+  --quiet: #4A5C70;
+  --edge: #6F8194;
+  --lit: #FFC940;
+  --lit-soft: #E3D3A0;
+  --on-lit: #1B2B3D;
+  /* In Day the lit area needs a 2px border, because yellow on pale grey is weak for low vision. */
+  --lit-edge: var(--on-lit);
+  color-scheme: light;
+}
+
+/* Dusk follows the system unless the user chose Day. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="day"]) {
+    --ground: #1F2D40;
+    --band: #293950;
+    --ink: #E6ECF2;
+    --quiet: #A9B8C9;
+    --edge: #7488A0;
+    --lit-soft: #CDBB86;
+    --lit-edge: var(--lit);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dusk"] {
+  --ground: #1F2D40;
+  --band: #293950;
+  --ink: #E6ECF2;
+  --quiet: #A9B8C9;
+  --edge: #7488A0;
+  --lit-soft: #CDBB86;
+  --lit-edge: var(--lit);
+  color-scheme: dark;
+}
+
+/* Settings: lower contrast for the lit area. */
+:root[data-contrast="lower"] {
+  --lit: var(--lit-soft);
+}
+
+:root {
+  /* Spacing steps, and the screen edge. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 32px;
+  --space-5: 64px;
+  --edge-gap: 20px;
+  --radius: 6px;
+  --column: 560px;
+  --target: 48px;
+
+  /* Type. One family, rem so phone text settings work. */
+  --font: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  --text-task: 650 2.125rem/2.5rem var(--font);
+  --text-heading: 650 1.5rem/1.875rem var(--font);
+  --text-body: 450 1.125rem/1.625rem var(--font);
+  --text-small: 450 1rem/1.375rem var(--font);
+  --weight-strong: 650;
+}

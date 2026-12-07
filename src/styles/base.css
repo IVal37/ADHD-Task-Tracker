@@ -1,0 +1,105 @@
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: var(--text-body);
+}
+
+h1, h2, p { margin: 0; }
+
+a, button { color: inherit; }
+
+button {
+  font: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: var(--target);
+  text-align: left;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* One column, 560px at most, on desktop too. Empty space stays empty. */
+.app {
+  max-width: var(--column);
+  min-height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+}
+
+.screen {
+  flex: 1;
+  padding-top: var(--space-5);
+}
+
+.screen-head {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding: var(--space-3) var(--edge-gap) var(--space-2);
+}
+
+.screen-body { padding: var(--space-3) var(--edge-gap); }
+
+.quiet { color: var(--quiet); }
+.small { font: var(--text-small); }
+.strong { font-weight: var(--weight-strong); }
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Tabs: always in the same place, always with text labels. */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 0 var(--edge-gap) calc(var(--space-3) + env(safe-area-inset-bottom));
+}
+
+.tabs a {
+  display: flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--quiet);
+  text-decoration: none;
+}
+
+.tabs a:nth-child(2) { justify-content: center; }
+.tabs a:nth-child(3) { justify-content: flex-end; }
+.tabs a[aria-current="page"] { color: var(--ink); font-weight: var(--weight-strong); }
+
+/* Motion only answers a tap. With reduced motion, state changes are instant. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+.heading { font: var(--text-heading); }
