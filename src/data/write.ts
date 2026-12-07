@@ -7,12 +7,15 @@ import type { OutboxRow } from './types.ts'
 let signedIn = false
 export const setSignedIn = (value: boolean) => { signedIn = value }
 
-export type Log = (entry: Omit<OutboxRow, 'seq'>) => Promise<void>
+export type Log = (entry: Omit<OutboxRow, 'seq'>) => void
 
-const log: Log = async entry => {
-  if (signedIn) await db.outbox.add({ ...entry })
-}
-
+// Entries are collected and written once at the end. An await that makes no database request
+// would let IndexedDB commit the transaction early. Don't nest commits: the order would be lost.
 export function commit<T>(tables: Table[], change: (log: Log) => Promise<T>): Promise<T> {
-  return db.transaction('rw', [...tables, db.outbox], () => change(log))
+  return db.transaction('rw', [...tables, db.outbox], async () => {
+    const queued: OutboxRow[] = []
+    const result = await change(entry => { queued.push({ ...entry }) })
+    if (signedIn && queued.length) await db.outbox.bulkAdd(queued)
+    return result
+  })
 }

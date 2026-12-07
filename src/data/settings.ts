@@ -14,6 +14,6 @@ export async function getSetting<K extends keyof Profile>(key: K): Promise<Profi
 export function setSetting<K extends keyof Profile>(key: K, value: Profile[K]): Promise<void> {
   return commit([db.settings], async log => {
     await db.settings.put({ key, value })
-    await log({ table: 'profile', row_id: 'me', op: 'update', patch: { [key]: value } })
+    log({ table: 'profile', row_id: 'me', op: 'update', patch: { [key]: value } })
   })
 }

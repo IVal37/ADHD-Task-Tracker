@@ -23,7 +23,7 @@ test('signed in, the change and its outbox row are saved together or not at all'
 
   await expect(commit([db.settings], async log => {
     await db.settings.put({ key: 'nudge_at', value: '09:00' })
-    await log({ table: 'profile', row_id: 'me', op: 'update', patch: { nudge_at: '09:00' } })
+    log({ table: 'profile', row_id: 'me', op: 'update', patch: { nudge_at: '09:00' } })
     throw new Error('stop')
   })).rejects.toThrow('stop')
   expect(await getSetting('nudge_at')).toBeNull()
