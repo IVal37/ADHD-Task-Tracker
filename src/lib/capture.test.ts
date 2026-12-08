@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { parseCapture, type RepeatDraft } from './capture.ts'
+import { anchoredRule, parseCapture, type RepeatDraft } from './capture.ts'
 
 const monday = '2026-12-07'
 const repeat = (o: Partial<RepeatDraft>): RepeatDraft => ({
@@ -62,4 +62,10 @@ test.each([
   'think about tomorrow',
 ])('unsure, so kept as typed: %s', text => {
   expect(parseCapture(text, monday)).toEqual(oneTime(text))
+})
+
+test('the Daily, Weekly and Monthly choices are anchored to today', () => {
+  expect(anchoredRule('daily', monday)).toEqual(repeat({}))
+  expect(anchoredRule('weekly', monday)).toEqual(repeat({ freq: 'weekly', weekdays: [1] }))
+  expect(anchoredRule('monthly', '2027-01-31')).toEqual(repeat({ freq: 'monthly', month_day: 31, starts_on: '2027-01-31' }))
 })

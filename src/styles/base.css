@@ -103,3 +103,96 @@ button {
 }
 
 .heading { font: var(--text-heading); }
+
+/* The capture bar and tabs stay at the bottom while the screen scrolls. */
+html { scroll-padding-bottom: 12rem; }
+.foot { position: sticky; bottom: 0; background: var(--ground); }
+
+.capture-area { padding: var(--space-2) var(--edge-gap); }
+.capture { display: flex; gap: var(--space-2); align-items: center; }
+.capture input, .field {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--band);
+  border: 2px solid var(--edge);
+  border-radius: var(--radius);
+  padding: 0 var(--space-3);
+}
+.capture input::placeholder { color: var(--quiet); opacity: 1; }
+.mic { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: var(--radius); }
+.mic[data-listening] { border: 2px solid var(--ink); }
+.add {
+  flex: none;
+  min-height: 52px;
+  padding: 0 var(--space-3);
+  background: var(--lit);
+  color: var(--on-lit);
+  border: 2px solid var(--lit-edge);
+  border-radius: var(--radius);
+  font-weight: var(--weight-strong);
+}
+.capture-note:not(:empty) { padding-bottom: var(--space-2); }
+.offer { padding-bottom: var(--space-2); }
+.offer-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+.choices { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  border: 2px solid var(--edge);
+  border-radius: var(--radius);
+  font: var(--text-small);
+}
+.choice[aria-pressed="true"] { border-color: var(--ink); font-weight: var(--weight-strong); }
+
+/* List: full-width bands, 32px apart. */
+ul { list-style: none; margin: 0; padding: 0; }
+.screen.list { padding-top: 0; }
+.list-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--edge-gap) var(--space-2);
+}
+.list-head a { margin-left: auto; }
+.band { background: var(--band); padding: var(--space-2) var(--edge-gap); margin: 0 0 var(--space-4); }
+.band-head { display: flex; justify-content: space-between; align-items: center; width: 100%; font: var(--text-heading); }
+.band-count { font: var(--text-body); }
+.band-empty { padding: var(--space-2) 0; }
+.task { display: flex; align-items: center; gap: var(--space-1); min-height: var(--target); }
+.task-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+button:disabled { cursor: default; }
+
+/* A 26px box inside a 48px target, pulled left so the box lines up with the heading. */
+.box {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  margin-left: -11px;
+  cursor: pointer;
+}
+.box > * { grid-area: 1 / 1; }
+.box input {
+  appearance: none;
+  margin: 0;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--edge);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.box .check { visibility: hidden; pointer-events: none; }
+.box input:checked + .check { visibility: visible; }
+
+.editor { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-2) 0 var(--space-3); }
+.stack { display: flex; flex-direction: column; gap: var(--space-1); }
+.editor .field { flex: none; width: 100%; background: var(--ground); }
+.between { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-3); }

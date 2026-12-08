@@ -17,6 +17,7 @@ export type RepeatRow = Repeat & {
   minutes: number | null
   hands_on: boolean | null
   important: boolean
+  first_step: string | null
   created_at: string
   updated_at: string
 }
@@ -52,6 +53,6 @@ export function repeatRow(
   const at = now.toISOString()
   return {
     weekdays: [], month_day: null, interval_days: null, paused: false, effort: null, minutes: null,
-    hands_on: null, important: false, created_at: at, updated_at: at, deleted_at: null, ...fields,
+    hands_on: null, important: false, first_step: null, created_at: at, updated_at: at, deleted_at: null, ...fields,
   }
 }

@@ -1,13 +1,18 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { refreshRepeats } from '../data/refresh.ts'
 import { today } from '../data/today.ts'
 
-/** Keeps repeats current: on open, when the app comes back, and when the day changes while open. */
-export function useRefresh() {
+/**
+ * Keeps repeats current: on open, when the app comes back, and when the day changes while open.
+ * Returns the user's day, or '' for the instant before it is known.
+ */
+export function useRefresh(): string {
+  const [current, setCurrent] = useState('')
   useEffect(() => {
     let lastDay = ''
     const run = async () => {
       const day = await today()
+      setCurrent(day)
       await refreshRepeats(day)
       lastDay = day
     }
@@ -31,4 +36,5 @@ export function useRefresh() {
       window.removeEventListener('focus', onReturn)
     }
   }, [])
+  return current
 }

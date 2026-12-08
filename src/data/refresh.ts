@@ -13,8 +13,8 @@ export function refreshRepeats(today: string, now: Date = new Date()): Promise<v
 
     const byId = new Map(repeats.map(r => [r.id, r]))
     const rows = create.map(o => {
-      const { title, effort, minutes, hands_on, important } = byId.get(o.repeat_id)!
-      return taskRow({ ...o, title, effort, minutes, hands_on, important }, now)
+      const { title, effort, minutes, hands_on, important, first_step } = byId.get(o.repeat_id)!
+      return taskRow({ ...o, title, effort, minutes, hands_on, important, first_step }, now)
     })
     await db.tasks.bulkAdd(rows) // add, never put: an existing row is never overwritten
     for (const row of rows) log({ table: 'tasks', row_id: row.id, op: 'insert', patch: row })

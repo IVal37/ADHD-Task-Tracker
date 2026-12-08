@@ -90,7 +90,7 @@ When about 100 people pay, wrap the same code with Capacitor. That adds a home-s
 | `create-checkout` | Signed-in user. Creates a Checkout session for monthly, yearly or founding. Puts the user id in the metadata. Prices come from server settings, never the client |
 | `stripe-webhook` | Verifies the signature. Writes `subscriptions`. Ignores events older than `last_event_at`. Safe to receive twice. The only code that can grant Plus |
 | `billing-portal` | Opens Stripe's page to cancel or change card |
-| `break-down` | Plus. Sends one task title to a small language model, returns 3 to 5 steps of 10 words or fewer. The user picks one as the first step |
+| `break-down` | Plus. Sends one task title to a small language model, returns 3 to 5 steps of 10 words or fewer. The user picks one as the first step, or adds the steps as separate tasks. Offered to Plus users on the row's "Make it smaller, or let it go?" line |
 | `brain-dump` | Plus. Transcribes, splits into tasks, returns a list to approve. Nothing is saved until the user taps Add |
 | `capture-token` | Plus. Creates or revokes a personal token. Shows it once and stores only its SHA-256 hash |
 | `capture` | Token in a header. Adds one task. Rate limited. Setup page gives an Apple Shortcut and an Android equivalent |
