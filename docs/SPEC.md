@@ -53,7 +53,9 @@ Three tabs, always in the same place, always with text labels: **Now**, **List**
 | `read Daily Stoic` | One time, unchanged. "Daily" only counts as "every day", or as the last word |
 | `email Sam friday` | One time, due on the coming Friday |
 
-- `guess(title)` fills in effort, minutes and hands-on from a short keyword list (dishes: easy, 5 minutes, hands-on; taxes: hard, 60 minutes, desk). Unknown words stay empty; the suggestion code assumes medium and 20 minutes. Anything the user sets wins.
+A weekday name on that same weekday: a repeat starts today (`trash every thursday` typed on a Thursday shows now), while a due date means next week (`email Sam friday` typed on a Friday), because people say "today" for today. "Today" is the user's day, so at 1 am it is still the day before.
+
+- `guess(title)` fills in effort, minutes and hands-on from a short keyword list (dishes: easy, 5 minutes, hands-on; taxes: hard, 60 minutes, desk). Unknown words stay empty; the suggestion code assumes medium and 20 minutes. Anything the user sets wins. Guesses fill gaps when a task is read; they are never stored or synced, so the row editor shows unset fields as unset.
 - `?add=some text` in the URL opens the app with the field filled in. It never saves without a tap. Android's share menu and app shortcuts use this. iOS supports neither for web apps [6].
 
 ### 3.2 Voice
@@ -121,7 +123,7 @@ How refresh works is already written in `src/lib/repeats.ts`:
 
 "Just pick something" skips all three and assumes OK, Fine, 20 minutes. Answers last 3 hours or until the day turns over. They are stored in IndexedDB only.
 
-**Two suggestions.** The first is always the easier one, and the only lit thing.
+**Two suggestions.** The first is the one to start with, and the only lit thing. It is usually the easier one, but a task due today can put a harder one first.
 
 ```
  ┌───────────────────────────────────┐
@@ -141,7 +143,7 @@ How refresh works is already written in `src/lib/repeats.ts`:
 ```
 
 - `suggest()` in `src/lib/suggest.ts` does the picking. It is deterministic, so the same inputs give the same answer.
-- Low energy gets two easy tasks. High energy gets a warm-up and a hard one. Low or stressed lowers the bar by one step.
+- Low energy favours easy tasks, and the second is never harder than medium. High energy gets a warm-up and a hard one. Low or stressed lowers the bar by one step.
 - If the second pick is also easy, its label reads "Or this one".
 - If nothing fits the time, `justStart` is true and the label reads "Just 5 minutes of it".
 - **Something else** passes both picks for this check-in and adds one to `skips`, at most once per task per day. When everything has been passed: "That's everything. Start again, or rest."
@@ -178,7 +180,7 @@ How refresh works is already written in `src/lib/repeats.ts`:
 
 ### 3.6 First run
 
-1. If it's an iPhone browser tab, show how to add it to the home screen first, with "Continue in browser" below. Safari and the installed app do not share storage [6], so tasks added before installing would be left behind.
+1. If it's an iPhone browser tab, show how to add it to the home screen first, with "Continue in browser" below. Safari and the installed app do not share storage [6], so tasks added before installing would be left behind. "Continue in browser" must also say plainly that Safari deletes a site's data after 7 days without a tap on it [10]; the installed app is exempt. The app asks for persistent storage on open, but WebKit does not document that this lifts the 7-day limit.
 2. "What's one thing on your mind?" Save it.
 3. "Want any of these to come back by themselves?" Take meds, Dishes, Trash, Laundry, Pay bills. Nothing preselected. **Add these** or **Skip**.
 4. Land on Now. No tour, no account.
@@ -304,7 +306,7 @@ Each phase ends with something usable on a phone. Run `npm run check` and `npm r
 Done when: the Pages address loads, installs on a phone, opens without browser bars, and `check` runs in CI.
 
 **Phase 1: data on the device.** Dexie tables matching the SQL, `repeats.ts` and `suggest.ts` wired in, `parseCapture` and `guess` with tests.
-Done when: supplied tests pass; every row of the capture table is a test; moving the clock forward 40 days leaves one open copy of each repeat.
+Done when: supplied tests pass; every row of the capture table is a test; moving the clock forward 40 days leaves at most one open copy of each repeat, and exactly one when it's live that day (a weekday repeat rests at the weekend).
 
 **Phase 2: capture and List.** Section 3.1 and 3.3, plus browser speech.
 Done when: from a cold open, a typed task is saved in two actions (type, Add); it works in airplane mode; a 100-task list still shows at most 20 rows at rest.
@@ -360,3 +362,4 @@ Done when: no axe violations; VoiceOver can add, start and finish a task; a firs
 7. [WebKit bug 225298](https://bugs.webkit.org/show_bug.cgi?id=225298) and an [Apple developer forum report](https://developer.apple.com/forums/thread/748048). We found no confirmation that it's fixed, so test on a device.
 8. [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
 9. [Supabase changelog](https://supabase.com/changelog), including the [explicit grants change](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically) and [new API keys](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys).
+10. WebKit's [tracking prevention](https://webkit.org/tracking-prevention/) and [storage policy](https://webkit.org/blog/14403/updates-to-storage-policy/) pages.

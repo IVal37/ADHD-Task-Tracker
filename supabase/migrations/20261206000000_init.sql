@@ -1,4 +1,4 @@
--- supabase/migrations/0001_init.sql
+-- supabase/migrations/20261206000000_init.sql
 -- Every table needs BOTH a grant and an RLS policy. New Supabase projects no
 -- longer expose public tables to the API unless you grant access explicitly.
 -- Mood and energy check-ins are deliberately absent: they never leave the device.
