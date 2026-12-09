@@ -4,6 +4,7 @@ import { canSync } from '../data/session.ts'
 import { getSetting } from '../data/settings.ts'
 import { setDayStart } from '../data/today.ts'
 import { Account } from '../ui/Account.tsx'
+import { DeleteAccount } from '../ui/DeleteAccount.tsx'
 import { ExportData } from '../ui/ExportData.tsx'
 import { useLive } from '../ui/useLive.ts'
 
@@ -40,6 +41,7 @@ export function Settings({ today }: { today: string }) {
           )}
           <p className="quiet small" role="status">{saved && copy.settingsScreen.saved}</p>
           <ExportData today={today} />
+          {canSync && <DeleteAccount />}
         </div>
       </div>
     </main>

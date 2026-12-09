@@ -13,5 +13,5 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src", "e2e", "scripts", "supabase/tests", "*.ts"]
+  "include": ["src", "e2e", "scripts", "supabase/tests", "supabase/functions/**/handler*.ts", "*.ts"]
 }

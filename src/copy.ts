@@ -186,5 +186,11 @@ export const copy = {
     signOutWaiting: "Some changes haven't synced yet. Signing out now removes them for good.",
     signOutAnyway: 'Sign out anyway',
     staySignedIn: 'Stay signed in',
+    delete: 'Delete account',
+    deleteTitle: 'Delete your account?',
+    deleteBody: 'This removes your account, and every task and repeat in it and on this device. It cannot be undone.',
+    cancel: 'Cancel',
+    deleteUnreachable: "Couldn't delete the account. Check your connection and try again.",
+    deleted: 'Account deleted.',
   },
 } as const

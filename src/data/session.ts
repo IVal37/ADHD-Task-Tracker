@@ -123,3 +123,17 @@ export function signOut(anyway = false): Promise<'done' | 'waiting'> {
     return 'done' as const
   })
 }
+
+/** Needs the server. This device is cleared only once the account is really gone. */
+export function deleteAccount(): Promise<'done' | 'unreachable'> {
+  return exclusive(async () => {
+    const { error } = await supabase!.functions.invoke('delete-account', { method: 'POST' })
+    if (error) {
+      report(error)
+      return 'unreachable' as const
+    }
+    await supabase!.auth.signOut({ scope: 'local' })
+    await clearDevice()
+    return 'done' as const
+  })
+}
