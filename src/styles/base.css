@@ -299,3 +299,16 @@ button:disabled { cursor: default; }
 .now-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--space-3); padding: var(--space-2) var(--edge-gap) 0; }
 .now-line { padding: var(--space-2) var(--edge-gap) 0; }
 .now-line + .door { margin-top: var(--space-2); }
+
+/* First run: one question at a time, sitting low. */
+.screen.first {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--edge-gap) calc(var(--space-3) + env(safe-area-inset-bottom));
+}
+.first .capture-area { padding: 0; }
+.steps { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding-left: var(--space-4); }
+.starter { display: flex; align-items: center; gap: var(--space-1); min-height: var(--target); cursor: pointer; }
+.first-action { min-height: 64px; }

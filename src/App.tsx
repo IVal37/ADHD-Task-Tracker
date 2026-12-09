@@ -1,11 +1,13 @@
 import { useState, type ComponentType } from 'react'
 import { Doing } from './screens/Doing.tsx'
+import { FirstRun } from './screens/FirstRun.tsx'
 import { Now } from './screens/Now.tsx'
 import { List } from './screens/List.tsx'
 import { Repeats } from './screens/Repeats.tsx'
 import { Settings } from './screens/Settings.tsx'
 import { Capture } from './ui/Capture.tsx'
 import { Tabs } from './ui/Tabs.tsx'
+import { useFirstRun } from './ui/useFirstRun.ts'
 import { useHashRoute, type Route } from './ui/useHashRoute.ts'
 import { useRefresh } from './ui/useRefresh.ts'
 
@@ -18,7 +20,16 @@ export function App() {
   const today = useRefresh()
   // True while Add is lit, so the screen behind it steps back.
   const [typing, setTyping] = useState(false)
+  const [step, setStep] = useFirstRun()
   const Screen = route === 'doing' ? null : screens[route]
+  if (!step) return null
+  if (step !== 'done') {
+    return (
+      <div className="app">
+        <FirstRun step={step} today={today} onStep={setStep} />
+      </div>
+    )
+  }
   return (
     <div className="app">
       {Screen ? <Screen today={today} dim={typing} /> : <Doing />}

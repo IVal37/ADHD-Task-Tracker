@@ -3,8 +3,10 @@
 const ordinal = (n: number) =>
   `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
 
+const appName = 'Sidedoor'
+
 export const copy = {
-  appName: 'Sidedoor',
+  appName,
   appDescription: 'A task list that gets you from stuck to doing something useful.',
   locale: 'en-US',
 
@@ -90,6 +92,23 @@ export const copy = {
   doing: {
     first: (step: string) => `First: ${step}`,
     minutes: (gone: number, all: number) => `${gone} of ${all} minutes`,
+  },
+  firstRun: {
+    installTitle: `Add ${appName} to your home screen first`,
+    installWhy: 'Tasks you add here would not move to the installed app.',
+    installSteps: [
+      "Tap Share. If you don't see it, tap the three dots first.",
+      'Tap Add to Home Screen. You may need to scroll down.',
+      'Leave Open as Web App on, if you see it, then tap Add.',
+      `Open ${appName} from your home screen.`,
+    ],
+    continueInBrowser: 'Continue in browser',
+    sevenDays: "Safari deletes a site's data after 7 days without a tap on it, so tasks kept in the browser can be lost. The installed app does not do this.",
+    thought: "What's one thing on your mind?",
+    comeBack: 'Want any of these to come back by themselves?',
+    starters: { meds: 'Take meds', dishes: 'Dishes', trash: 'Trash', laundry: 'Laundry', bills: 'Pay bills' },
+    addThese: 'Add these',
+    skip: 'Skip',
   },
   list: {
     screenName: 'List',

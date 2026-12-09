@@ -28,7 +28,7 @@ export function detailText(task: { minutes: number | null; effort: number | null
 
 export const MONDAY_FIRST = [1, 2, 3, 4, 5, 6, 0] as const
 
-export function ruleText(rule: Repeat): string {
+export function ruleText(rule: Pick<Repeat, 'freq' | 'weekdays' | 'month_day' | 'interval_days'>): string {
   const days = [...rule.weekdays].sort().join()
   if (rule.freq === 'weekly') return copy.rule.weekly(copy.rule.days[rule.weekdays[0]])
   if (rule.freq === 'monthly') return copy.rule.monthly(rule.month_day!)
