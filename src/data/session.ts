@@ -27,7 +27,9 @@ export async function connect(): Promise<Remote | null> {
 let running: Promise<void> | null = null
 
 /** Flush, then pull. Calls made while one is running share it. */
-export function syncNow(): Promise<void> {
+export async function syncNow(): Promise<void> {
+  // Signed out, there is nothing to wait for, so don't queue behind another tab either.
+  if (!await getLocal('account')) return
   running ??= exclusive(async () => {
     const remote = await connect()
     if (!remote) return
