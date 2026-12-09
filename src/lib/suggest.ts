@@ -62,6 +62,6 @@ export function suggest(tasks: Task[], c: CheckIn, today: string, passed: Readon
 
   // Low energy must never hide a deadline. The screen shows these as one plain line.
   const shown = new Set(picks.map(p => p.task.id))
-  const dueToday = open.filter(t => t.due_on && t.due_on <= today && !shown.has(t.id))
+  const dueToday = open.filter(t => t !== avoiding && t.due_on && t.due_on <= today && !shown.has(t.id))
   return { picks, dueToday, avoiding }
 }
