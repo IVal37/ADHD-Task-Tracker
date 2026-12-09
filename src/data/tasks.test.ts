@@ -8,7 +8,7 @@ import {
   addTask, applyToRule, completeTask, editTask, notNeeded, notToday, openTasks, reopenTask, setKind,
   undoNotToday,
 } from './tasks.ts'
-import { setSignedIn } from './write.ts'
+import { signIn } from './testAccount.ts'
 
 const today = '2026-12-07'
 const now = new Date('2026-12-07T20:00:00Z')
@@ -22,7 +22,6 @@ async function suggested() {
 }
 
 beforeEach(async () => {
-  setSignedIn(false)
   await db.delete()
   await db.open()
 })
@@ -77,13 +76,13 @@ test('guesses fill gaps for suggestions but are never stored, and user values wi
 })
 
 test('signed in, a repeat is queued before its first copy', async () => {
-  setSignedIn(true)
+  await signIn()
   await add('take meds every day')
   expect((await db.outbox.orderBy('seq').toArray()).map(q => q.table)).toEqual(['repeats', 'tasks'])
 })
 
 test('check-in answers are kept on the device only, one at a time', async () => {
-  setSignedIn(true)
+  await signIn()
   await saveCheckin({ energy: 1, mood: 'low', minutes: 5 }, today, now)
   await saveCheckin(checkin, today, now)
   expect(await db.checkins.count()).toBe(1)
@@ -163,7 +162,7 @@ test('Not today hides until tomorrow and counts one pass, once a day', async () 
 
 test('edits are queued with only the changed fields, and no change queues nothing', async () => {
   const { taskId } = await saved('return shoes')
-  setSignedIn(true)
+  await signIn()
   await editTask(taskId!, { effort: 2, first_step: '  find the box  ' }, now)
   await editTask(taskId!, { effort: 2 }, now)
   const queued = await db.outbox.toArray()
@@ -182,7 +181,7 @@ test('"every time" copies the named fields to the repeat, so the next copy has t
 })
 
 test('device preferences are never queued', async () => {
-  setSignedIn(true)
+  await signIn()
   await setLocal('folded', ['monthly'])
   await setLocal('speech_failed', true)
   expect(await getLocal('folded')).toEqual(['monthly'])

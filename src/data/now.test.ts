@@ -3,7 +3,7 @@ import { clearCheckin, currentCheckin, markOffered, saveCheckin, startAvoiding, 
 import { db } from './db.ts'
 import { loadDoing, loadNow, passOver, setRestDay, startDoing, takeStopped } from './now.ts'
 import { addTask, completeTask } from './tasks.ts'
-import { setSignedIn } from './write.ts'
+import { signIn } from './testAccount.ts'
 
 const today = '2026-12-08'
 const now = new Date('2026-12-08T20:00:00Z')
@@ -12,7 +12,6 @@ const add = async (text: string) => (await addTask(text, today, now))!.taskId!
 const task = async (id: string) => (await db.tasks.get(id))!
 
 beforeEach(async () => {
-  setSignedIn(false)
   await db.delete()
   await db.open()
 })
@@ -59,7 +58,7 @@ test('Doing is remembered until it is left, and reported stopped once', async ()
 })
 
 test('the rest day is queued for the server, and nothing about the check-in ever is', async () => {
-  setSignedIn(true)
+  await signIn()
   const id = await add('one')
   await saveCheckin(answers, today, now)
   await passOver([id], today, now)

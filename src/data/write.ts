@@ -3,19 +3,17 @@ import type { Table, UpdateSpec } from 'dexie'
 import { db } from './db.ts'
 import type { OutboxRow } from './types.ts'
 
-// No one can sign in until Phase 5. Its first sign-in uploads everything written before then.
-let signedIn = false
-export const setSignedIn = (value: boolean) => { signedIn = value }
-
 export type Log = (entry: Omit<OutboxRow, 'seq'>) => void
 
 // Entries are collected and written once at the end. An await that makes no database request
 // would let IndexedDB commit the transaction early. Don't nest commits: the order would be lost.
+// Nothing is queued until the device has an account. The first sign-in uploads what was there before.
+// The account is read from the database, so a write is queued even before the session is restored.
 export function commit<T>(tables: Table[], change: (log: Log) => Promise<T>): Promise<T> {
-  return db.transaction('rw', [...tables, db.outbox], async () => {
+  return db.transaction('rw', [...new Set([...tables, db.settings, db.outbox])], async () => {
     const queued: OutboxRow[] = []
     const result = await change(entry => { queued.push({ ...entry }) })
-    if (signedIn && queued.length) await db.outbox.bulkAdd(queued)
+    if (queued.length && await db.settings.get('account')) await db.outbox.bulkAdd(queued)
     return result
   })
 }
