@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { copy } from '../copy.ts'
+import { canSync } from '../data/session.ts'
 import { getSetting } from '../data/settings.ts'
 import { setDayStart } from '../data/today.ts'
+import { Account } from '../ui/Account.tsx'
 import { useLive } from '../ui/useLive.ts'
 
 const HOURS = Array.from({ length: 13 }, (_, hour) => hour) // matches the SQL check
@@ -23,6 +25,7 @@ export function Settings() {
       <div className="screen-body">
         <div className="editor settings">
           <h1 className="heading">{copy.settings}</h1>
+          {canSync && <Account />}
           {hour !== undefined && (
             <div className="stack">
               <label className="stack">

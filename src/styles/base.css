@@ -203,6 +203,15 @@ button:disabled { cursor: default; }
 .deleted { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: var(--target); }
 .stack .field { flex: none; width: 100%; }
 .settings .field { background: var(--band); }
+.settings { gap: var(--space-4); }
+/* A button in Settings. Nothing here is lit. */
+.plain {
+  min-height: 52px;
+  padding: 0 var(--space-3);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  font-weight: var(--weight-strong);
+}
 
 /* The task on Now and Doing. */
 .task-name { font: var(--text-task); letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: anywhere; margin: 0; }

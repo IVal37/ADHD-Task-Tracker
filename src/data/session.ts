@@ -7,7 +7,7 @@ import { refreshRepeats } from './refresh.ts'
 import type { Remote } from './remote.ts'
 import { supabaseRemote } from './remoteSupabase.ts'
 import { supabase } from './supabase.ts'
-import { exclusive, flush, pull } from './sync.ts'
+import { adopt, exclusive, flush, pull } from './sync.ts'
 import { today } from './today.ts'
 
 export const report = (error: unknown) => console.warn(error instanceof Error ? error.message : 'sync failed')
@@ -62,4 +62,47 @@ export function flushAfterWrites(): () => void {
     clearTimeout(timer)
     waiting.unsubscribe()
   }
+}
+
+/** False when the build has no project: there is then nothing to sign in to. */
+export const canSync = !!supabase
+
+/** What Settings shows about the account. */
+export async function accountState() {
+  const [account, needsSignIn, waiting] = await Promise.all([
+    getLocal('account'), getLocal('needs_sign_in'), db.outbox.count(),
+  ])
+  return { account, needsSignIn, waiting }
+}
+
+/** Emails a code. A new address gets a new account. */
+export async function sendCode(email: string): Promise<'sent' | 'wait' | 'unreachable'> {
+  const { error } = await supabase!.auth.signInWithOtp({ email })
+  if (!error) return 'sent'
+  report(error)
+  return error.status === 429 ? 'wait' : 'unreachable'
+}
+
+export async function signInWithCode(
+  email: string, token: string,
+): Promise<'ok' | 'wrong' | 'other-account' | 'unreachable'> {
+  const { data, error } = await supabase!.auth.verifyOtp({ email, token, type: 'email' })
+  if (error) return isAuthRetryableFetchError(error) ? 'unreachable' : 'wrong'
+  const userId = data.user!.id
+  const account = await getLocal('account')
+  const leave = () => supabase!.auth.signOut({ scope: 'local' })
+  if (account && account.user_id !== userId) {
+    await leave()
+    return 'other-account'
+  }
+  try {
+    if (account) await setLocal('needs_sign_in', false)
+    else await exclusive(() => adopt(supabaseRemote(supabase!, userId), { user_id: userId, email }))
+  } catch (failed) {
+    report(failed)
+    await leave()
+    return 'unreachable'
+  }
+  syncAndRefresh().catch(report)
+  return 'ok'
 }
