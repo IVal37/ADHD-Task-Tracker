@@ -204,6 +204,9 @@ button:disabled { cursor: default; }
 .stack .field { flex: none; width: 100%; }
 .settings .field { background: var(--band); }
 .settings { gap: var(--space-4); }
+.subhead { font: var(--text-body); font-weight: var(--weight-strong); }
+.account, .account form, .account .stack { gap: var(--space-2); }
+.account label.stack { gap: var(--space-1); }
 /* The one modal: deleting the account. */
 .confirm {
   width: calc(100% - 2 * var(--edge-gap));

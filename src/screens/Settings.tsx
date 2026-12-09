@@ -37,9 +37,9 @@ export function Settings({ today }: { today: string }) {
                 </select>
               </label>
               <p className="quiet small">{copy.settingsScreen.dayStartHint}</p>
+              <p className="quiet small" role="status">{saved && copy.settingsScreen.saved}</p>
             </div>
           )}
-          <p className="quiet small" role="status">{saved && copy.settingsScreen.saved}</p>
           <ExportData today={today} />
           {canSync && <DeleteAccount />}
         </div>

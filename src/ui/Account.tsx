@@ -69,6 +69,7 @@ function SignIn({ email: fixed }: { email?: string }) {
           <p><button type="submit" className="plain" disabled={busy}>{words.sendCode}</button></p>
         </form>
       )}
+      {/* Always there, so a screen reader hears it change. */}
       <p className="small" role="status">{note}</p>
     </>
   )
@@ -111,8 +112,8 @@ export function Account() {
   if (!state) return null
   const { account, needsSignIn, waiting } = state
   return (
-    <section className="stack" aria-labelledby="account-heading">
-      <h2 id="account-heading" className="strong">{words.heading}</h2>
+    <section className="stack account" aria-labelledby="account-heading">
+      <h2 id="account-heading" className="subhead">{words.heading}</h2>
       {!account ? (
         <>
           <p className="quiet small">{words.why}</p>

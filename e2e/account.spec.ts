@@ -135,3 +135,33 @@ test('if the account cannot be deleted, nothing is removed', async ({ page }) =>
   await expect(page.getByText("Couldn't delete the account. Check your connection and try again.")).toBeVisible()
   expect(await idb(page, 'tasks')).toHaveLength(1)
 })
+
+test('screenshots of Settings with an account', async ({ page }, info) => {
+  const dir = process.env.SCREENSHOT_DIR
+  test.skip(!dir || info.project.name !== 'phone', 'only with SCREENSHOT_DIR, at phone size')
+  const shot = async (name: string, fullPage = true) => {
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.screenshot({ path: `${dir}/${name}-${scheme === 'light' ? 'day' : 'dusk'}.png`, fullPage })
+    }
+  }
+  const server = await start(page)
+  await shot('account-out', false)
+  await shot('account-out-full')
+  await field(page, 'Email').fill(user.email)
+  await button(page, 'Send code').click()
+  await expect(field(page, 'Code from the email')).toBeVisible()
+  await shot('account-code', false)
+  await field(page, 'Code from the email').fill(goodCode)
+  await button(page, 'Sign in').click()
+  await expect(synced(page)).toBeVisible()
+  await shot('account-in')
+  await button(page, 'Delete account').click()
+  await shot('account-delete', false)
+  await dialog(page).getByRole('button', { name: 'Cancel' }).click()
+  server.down = true
+  await captureField(page).fill('not sent')
+  await button(page, 'Add').click()
+  await button(page, 'Sign out').click()
+  await shot('account-warning')
+})
