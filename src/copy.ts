@@ -104,6 +104,9 @@ export const copy = {
     next: (day: string) => `Next one: ${day}`,
   },
   settingsScreen: {
-    empty: 'Nothing to change yet.',
+    dayStart: 'New day starts at',
+    dayStartHint: 'Until then, it still counts as the day before.',
+    hour: (h: number) => (h === 0 ? 'Midnight' : h === 12 ? 'Noon' : `${h} am`),
+    saved: 'Saved.',
   },
 } as const

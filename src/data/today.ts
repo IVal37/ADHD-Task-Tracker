@@ -1,9 +1,38 @@
 // The one place a Date becomes a day. Everything else passes day strings around.
 import { localDay } from '../lib/repeats.ts'
+import { db } from './db.ts'
+import { getLocal, type HeldStart } from './local.ts'
 import { getSetting } from './settings.ts'
+import { commit } from './write.ts'
 
 export const deviceTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
+const inUse = (now: Date, hour: number, held: HeldStart | null) =>
+  held && localDay(now, deviceTimeZone(), hour) < held.day ? held.hour : hour
+
+/** The day start in use right now, which can lag a change to the setting. */
+export async function dayStartHour(now: Date = new Date()): Promise<number> {
+  const [hour, held] = await Promise.all([getSetting('day_start_hour'), getLocal('held_day_start')])
+  return inUse(now, hour, held)
+}
+
 export async function today(now: Date = new Date()): Promise<string> {
-  return localDay(now, deviceTimeZone(), await getSetting('day_start_hour'))
+  return localDay(now, deviceTimeZone(), await dayStartHour(now))
+}
+
+/**
+ * Changes the setting without ever turning today back into yesterday (SPEC 3.4).
+ * Phase 5 must apply a pulled day start through this too.
+ */
+export function setDayStart(hour: number, now: Date = new Date()): Promise<void> {
+  return commit([db.settings], async log => {
+    const old = await dayStartHour(now)
+    const day = localDay(now, deviceTimeZone(), old)
+    const back = localDay(now, deviceTimeZone(), hour) < day
+    await db.settings.bulkPut([
+      { key: 'day_start_hour', value: hour },
+      { key: 'held_day_start', value: back ? { hour: old, day } : null },
+    ])
+    log({ table: 'profile', row_id: 'me', op: 'update', patch: { day_start_hour: hour } })
+  })
 }
