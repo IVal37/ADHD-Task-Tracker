@@ -1,12 +1,11 @@
 // Ties sync to the signed-in session.
-import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { liveQuery } from 'dexie'
 import { db } from './db.ts'
 import { getLocal, setLocal } from './local.ts'
 import { refreshRepeats } from './refresh.ts'
 import type { Remote } from './remote.ts'
 import { supabaseRemote } from './remoteSupabase.ts'
-import { supabase } from './supabase.ts'
+import { hasProject, isOffline, supabase } from './supabase.ts'
 import { adopt, clearDevice, exclusive, flush, pull } from './sync.ts'
 import { today } from './today.ts'
 
@@ -15,13 +14,14 @@ export const report = (error: unknown) => console.warn(error instanceof Error ? 
 /** The server for this device's account, or null when there is nothing to sync with right now. */
 export async function connect(): Promise<Remote | null> {
   const account = await getLocal('account')
-  if (!supabase || !account || !navigator.onLine) return null
-  const { data, error } = await supabase.auth.getSession()
-  if (error && isAuthRetryableFetchError(error)) return null
+  if (!hasProject || !account || !navigator.onLine) return null
+  const client = await supabase()
+  const { data, error } = await client.auth.getSession()
+  if (error && isOffline(error)) return null
   // Never sync one person's tasks with another's session, or with none.
   const signedIn = data.session?.user.id === account.user_id
   if (await getLocal('needs_sign_in') === signedIn) await setLocal('needs_sign_in', !signedIn)
-  return signedIn ? supabaseRemote(supabase, account.user_id) : null
+  return signedIn ? supabaseRemote(client, account.user_id) : null
 }
 
 let running: Promise<void> | null = null
@@ -65,7 +65,7 @@ export function flushAfterWrites(): () => void {
 }
 
 /** False when the build has no project: there is then nothing to sign in to. */
-export const canSync = !!supabase
+export const canSync = hasProject
 
 /** What Settings shows about the account. */
 export async function accountState() {
@@ -77,7 +77,7 @@ export async function accountState() {
 
 /** Emails a code. A new address gets a new account. */
 export async function sendCode(email: string): Promise<'sent' | 'wait' | 'unreachable'> {
-  const { error } = await supabase!.auth.signInWithOtp({ email })
+  const { error } = await (await supabase()).auth.signInWithOtp({ email })
   if (!error) return 'sent'
   report(error)
   return error.status === 429 ? 'wait' : 'unreachable'
@@ -86,18 +86,19 @@ export async function sendCode(email: string): Promise<'sent' | 'wait' | 'unreac
 export async function signInWithCode(
   email: string, token: string,
 ): Promise<'ok' | 'wrong' | 'other-account' | 'unreachable'> {
-  const { data, error } = await supabase!.auth.verifyOtp({ email, token, type: 'email' })
-  if (error) return isAuthRetryableFetchError(error) ? 'unreachable' : 'wrong'
+  const client = await supabase()
+  const { data, error } = await client.auth.verifyOtp({ email, token, type: 'email' })
+  if (error) return isOffline(error) ? 'unreachable' : 'wrong'
   const userId = data.user!.id
   const account = await getLocal('account')
-  const leave = () => supabase!.auth.signOut({ scope: 'local' })
+  const leave = () => client.auth.signOut({ scope: 'local' })
   if (account && account.user_id !== userId) {
     await leave()
     return 'other-account'
   }
   try {
     if (account) await setLocal('needs_sign_in', false)
-    else await exclusive(() => adopt(supabaseRemote(supabase!, userId), { user_id: userId, email }))
+    else await exclusive(() => adopt(supabaseRemote(client, userId), { user_id: userId, email }))
   } catch (failed) {
     report(failed)
     await leave()
@@ -118,7 +119,7 @@ export function signOut(anyway = false): Promise<'done' | 'waiting'> {
     }
     if (!anyway && await db.outbox.count()) return 'waiting' as const
     // Local: other devices stay signed in, and it works without a network.
-    await supabase?.auth.signOut({ scope: 'local' })
+    if (hasProject) await (await supabase()).auth.signOut({ scope: 'local' })
     await clearDevice()
     return 'done' as const
   })
@@ -127,12 +128,13 @@ export function signOut(anyway = false): Promise<'done' | 'waiting'> {
 /** Needs the server. This device is cleared only once the account is really gone. */
 export function deleteAccount(): Promise<'done' | 'unreachable'> {
   return exclusive(async () => {
-    const { error } = await supabase!.functions.invoke('delete-account', { method: 'POST' })
+    const client = await supabase()
+    const { error } = await client.functions.invoke('delete-account', { method: 'POST' })
     if (error) {
       report(error)
       return 'unreachable' as const
     }
-    await supabase!.auth.signOut({ scope: 'local' })
+    await client.auth.signOut({ scope: 'local' })
     await clearDevice()
     return 'done' as const
   })
