@@ -209,7 +209,12 @@ Shown only on a device with no tasks and no repeats. A reload resumes the step i
 
 ### 3.7 Settings
 
-Account and sync, day start time, daily nudge, theme (system, day, dusk), lower contrast for the lit area, export everything as JSON, delete account.
+Account and sync, day start time, daily nudge, theme (system, day, dusk), lower contrast for the lit area, export everything as JSON, delete account. Nothing in Settings is lit. Daily nudge arrives in Phase 6; theme and lower contrast in Phase 7.
+
+- Signed out, **Account and sync** takes an email (**Send code**), then the code (**Sign in**). Signed in, it shows the address, whether everything is synced, and **Sign out**.
+- **Sign out** removes the account's tasks, repeats, check-ins and synced settings from the device. What is only about the device stays, and the next open is an empty Now, not first run. If something hasn't synced, it says so in place, with **Stay signed in** and **Sign out anyway**.
+- **Export everything** works signed out. The file holds tasks, repeats and synced settings: no check-ins, nothing deleted.
+- **Delete account** asks first, in the app's one modal. It needs a connection and a live session. Only once the server has deleted the account is the device cleared.
 
 **Daily nudge:** off by default, one a day, at a time the user picks. On iPhone it only works after adding to the home screen [6], so hide the option until then. The text is generic, because lock screens are public: "Two small things are ready when you are."
 
@@ -234,23 +239,28 @@ Account and sync, day start time, daily nudge, theme (system, day, dusk), lower 
 
 **Sign-in**
 
-- Optional until the user wants sync or cloud voice. Before that, everything is on the device.
+- Optional until the user wants sync or cloud voice. Before that, everything is on the device. A build without `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` has no account section.
 - Use a 6-digit emailed code (`signInWithOtp`, then `verifyOtp`), not a magic link. A link opens in Safari, which leaves the installed app signed out.
 - The code only appears if the email templates include `{{ .Token }}`. Edit both the Magic Link and Confirm Signup templates. New free projects can't edit templates on Supabase's built-in email [9], so set up custom SMTP first.
-- On first sign-in, upload everything on the device. Update the profile's time zone from the browser.
+- On first sign-in, upload everything on the device. Update the profile's time zone from the browser. If the account already holds tasks or repeats, its day start and rest day win; a new account takes the device's.
+- The project sets the code's length (6 by default, up to 10), so the field accepts 6 to 10 digits.
+- The device remembers which account it syncs with, separately from the session. Writes are queued from the first moment of an open. If a session ends and can't be renewed, local data stays and Settings asks to sign in again, to the same address only.
+- Signing out uses the `local` scope, so other devices stay signed in.
 
 **Sync**
 
 - Writes go to Dexie and an `outbox` row in one transaction. Flush when online, on focus and after each write.
 - Creates are inserts that ignore duplicate ids. Updates send only changed fields. Retrying is always safe.
 - A lapse is sent with the condition `status = 'open'`, so a phone that was offline can't undo a completion.
-- Pull rows with `updated_at` after the last pull, minus 2 minutes of overlap, and skip rows with a pending outbox change. If the last pull was over 30 days ago, replace local data with a full pull after flushing.
-- Order on open: flush, pull, `refresh()`. Offline: just `refresh()`.
+- Pull rows with `updated_at` after the newest one already pulled (the server's clock), minus 2 minutes of overlap, and skip rows with a pending outbox change; if any were skipped, ask from the same point next time. If the last pull was over 30 days ago (the device's clock), replace local data with a full pull after flushing, keeping unsent changes. The API returns at most 1000 rows a request, so pulls are paged.
+- Order on open: flush, pull, `refresh()`. Offline: just `refresh()`. A slow network holds `refresh()` back for 3 seconds at most.
+- A change the server will never accept (Postgres error classes 22 and 23) is dropped, so it can't block the ones behind it. Anything else is tried again.
 - A pulled day start is applied the same way as one changed on this device (3.4), so today never moves back.
 - The last change to reach the server wins, per field. That is enough for one person with two devices.
 - On sign-out, flush, then clear local data. If unsynced changes remain, say so first.
+- Known limits: if two devices change the same repeat's schedule while both are offline, both copies stay until the older one expires. The same starter repeat ticked in first run on two devices appears twice after they sync.
 
-**Database:** `supabase/migrations/20261206000000_init.sql` is ready to run. Deletes are soft (`deleted_at`). A weekly cron job removes tasks deleted more than 30 days ago.
+**Database:** the files in `supabase/migrations/`, applied with `npm run db:push`. Deletes are soft (`deleted_at`). A weekly cron job removes tasks deleted more than 30 days ago.
 
 **Edge Functions**
 
@@ -261,11 +271,11 @@ Account and sync, day start time, daily nudge, theme (system, day, dusk), lower 
 | `delete-account` | Signed-in user | Deletes the auth user; everything else cascades |
 | Paid functions | See LAUNCH.md | Phase 8 only |
 
-Restrict CORS to the app's own addresses. Never log titles, audio or transcripts.
+Restrict CORS to the app's own addresses, listed comma-separated in the `ALLOWED_ORIGINS` secret. Never log titles, audio or transcripts.
 
 **Speech provider:** start with Groq `whisper-large-v3-turbo`, [listed at about $0.04 per hour of audio](https://lumevoice.com/blog/best-speech-to-text-api/). It handles English and Spanish. Keep the provider behind one function so it can be swapped.
 
-**Keys:** use `sb_publishable_` and `sb_secret_` keys. The older `anon` and `service_role` keys are being retired.
+**Keys:** use `sb_publishable_` and `sb_secret_` keys. The older `anon` and `service_role` keys are being retired. Hosted Edge Functions receive the secret keys as `SUPABASE_SECRET_KEYS`, a JSON object; read `default`. Secret names can't start with `SUPABASE_`.
 
 ## 5. Design
 
@@ -347,7 +357,7 @@ Done when: `db:test` proves one user can't read or change another's rows, upgrad
 **Phase 6: cloud voice and nudges.** `transcribe`, the voice fallback, web push, `send-nudges`.
 Done when: voice works from an installed iPhone app and an Android phone; the cap returns a clear message; a nudge arrives once, at the right local time, on both.
 
-**Phase 7: beta ready.** Accessibility pass, error and empty states, update prompt for new versions, a one-page site at `/about`, privacy page, feedback link, and beta counts.
+**Phase 7: beta ready.** Theme and lower contrast from 3.7, accessibility pass, error and empty states, update prompt for new versions, a one-page site at `/about`, privacy page, feedback link, and beta counts.
 Beta counts: a `count` Edge Function adds one to a (random install id, day, event) row in a new `beta_counts` table that clients can't read. The only events are opened, added, checked in, started, done and avoid mode used. The install id is never linked to an account. Settings has an off switch.
 Done when: no axe violations; VoiceOver can add, start and finish a task; a first-time user gets to their first Done without help.
 
@@ -371,7 +381,7 @@ Done when: no axe violations; VoiceOver can add, start and finish a task; a firs
 | Before | Step |
 |---|---|
 | Phase 0 | Create the repo. In Settings, Pages, choose GitHub Actions as the source |
-| Phase 5 | Create a Supabase project. Set up an email provider such as Resend and enter it as custom SMTP. Edit the two email templates. Buy the domain, which the email provider also needs |
+| Phase 5 | Create a Supabase project. Set up an email provider such as Resend and enter it as custom SMTP. Edit the two email templates. Buy the domain, which the email provider also needs. Check that Email OTP length is 6. Run `npx supabase login`, `npx supabase link`, `npm run db:push` and `npm run functions:deploy`. Set the `ALLOWED_ORIGINS` function secret, and the GitHub repository variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` |
 | Phase 6 | Create a speech API key with a monthly spending limit. Test on a real iPhone and a real Android phone |
 | Phase 7 | Point the domain at Pages. Invite testers only after this |
 
