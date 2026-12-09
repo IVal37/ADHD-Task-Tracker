@@ -6,6 +6,7 @@ const port = 4173
 
 export default defineConfig({
   testDir: 'e2e',
+  testIgnore: 'live/**', // needs a real project: `npm run e2e:live`
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

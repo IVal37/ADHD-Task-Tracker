@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "check": "tsc --noEmit && eslint . && vitest run",
     "e2e": "playwright test",
+    "e2e:live": "playwright test -c playwright.live.config.ts",
     "db:test": "vitest run --config vitest.db.config.ts",
     "db:push": "supabase db push",
     "functions:deploy": "supabase functions deploy delete-account --use-api"
