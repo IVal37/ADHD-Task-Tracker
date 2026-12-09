@@ -1,0 +1,65 @@
+// Ties sync to the signed-in session.
+import { isAuthRetryableFetchError } from '@supabase/supabase-js'
+import { liveQuery } from 'dexie'
+import { db } from './db.ts'
+import { getLocal, setLocal } from './local.ts'
+import { refreshRepeats } from './refresh.ts'
+import type { Remote } from './remote.ts'
+import { supabaseRemote } from './remoteSupabase.ts'
+import { supabase } from './supabase.ts'
+import { exclusive, flush, pull } from './sync.ts'
+import { today } from './today.ts'
+
+export const report = (error: unknown) => console.warn(error instanceof Error ? error.message : 'sync failed')
+
+/** The server for this device's account, or null when there is nothing to sync with right now. */
+export async function connect(): Promise<Remote | null> {
+  const account = await getLocal('account')
+  if (!supabase || !account || !navigator.onLine) return null
+  const { data, error } = await supabase.auth.getSession()
+  if (error && isAuthRetryableFetchError(error)) return null
+  // Never sync one person's tasks with another's session, or with none.
+  const signedIn = data.session?.user.id === account.user_id
+  if (await getLocal('needs_sign_in') === signedIn) await setLocal('needs_sign_in', !signedIn)
+  return signedIn ? supabaseRemote(supabase, account.user_id) : null
+}
+
+let running: Promise<void> | null = null
+
+/** Flush, then pull. Calls made while one is running share it. */
+export function syncNow(): Promise<void> {
+  running ??= exclusive(async () => {
+    const remote = await connect()
+    if (!remote) return
+    await flush(remote)
+    await pull(remote)
+  }).finally(() => { running = null })
+  return running
+}
+
+export const flushNow = () => exclusive(async () => {
+  const remote = await connect()
+  if (remote) await flush(remote)
+})
+
+/** Brings in the other devices' changes, then brings repeats up to date. */
+export async function syncAndRefresh(): Promise<void> {
+  await syncNow()
+  await refreshRepeats(await today())
+}
+
+/** Sends a moment after each write, so a burst of taps goes together. Returns how to stop. */
+export function flushAfterWrites(): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const waiting = liveQuery(() => db.outbox.count()).subscribe({
+    next: count => {
+      clearTimeout(timer)
+      if (count) timer = setTimeout(() => { flushNow().catch(report) }, 500)
+    },
+    error: report,
+  })
+  return () => {
+    clearTimeout(timer)
+    waiting.unsubscribe()
+  }
+}

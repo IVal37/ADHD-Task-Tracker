@@ -20,19 +20,29 @@ export async function today(now: Date = new Date()): Promise<string> {
   return localDay(now, deviceTimeZone(), await dayStartHour(now))
 }
 
-/**
- * Changes the setting without ever turning today back into yesterday (SPEC 3.4).
- * Phase 5 must apply a pulled day start through this too.
- */
+/** Changes the setting without ever turning today back into yesterday (SPEC 3.4). */
+async function putDayStart(hour: number, now: Date): Promise<void> {
+  const old = await dayStartHour(now)
+  const day = localDay(now, deviceTimeZone(), old)
+  const back = localDay(now, deviceTimeZone(), hour) < day
+  await db.settings.bulkPut([
+    { key: 'day_start_hour', value: hour },
+    { key: 'held_day_start', value: back ? { hour: old, day } : null },
+  ])
+}
+
+/** A change made on this device. It is sent to the server. */
 export function setDayStart(hour: number, now: Date = new Date()): Promise<void> {
   return commit([db.settings], async log => {
-    const old = await dayStartHour(now)
-    const day = localDay(now, deviceTimeZone(), old)
-    const back = localDay(now, deviceTimeZone(), hour) < day
-    await db.settings.bulkPut([
-      { key: 'day_start_hour', value: hour },
-      { key: 'held_day_start', value: back ? { hour: old, day } : null },
-    ])
+    await putDayStart(hour, now)
     log({ table: 'profile', row_id: 'me', op: 'update', patch: { day_start_hour: hour } })
+  })
+}
+
+/** A change that came from the server, or from signing out. Nothing is sent back. */
+export function applyDayStart(hour: number, now: Date = new Date()): Promise<void> {
+  return db.transaction('rw', db.settings, async () => {
+    // Writing the same hour again would let go of a held one too early.
+    if (hour !== await getSetting('day_start_hour')) await putDayStart(hour, now)
   })
 }

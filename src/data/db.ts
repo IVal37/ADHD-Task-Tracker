@@ -9,7 +9,8 @@ class SidedoorDB extends Dexie {
   outbox!: Table<OutboxRow, number>
 
   constructor() {
-    super('sidedoor')
+    // Passed in, not left to Dexie, so a test can give each pretend device its own.
+    super('sidedoor', { indexedDB: globalThis.indexedDB, IDBKeyRange: globalThis.IDBKeyRange })
     // Null keys are left out of an index, so `repeat_id` lists occurrences only.
     this.version(1).stores({
       tasks: 'id, repeat_id, status',
