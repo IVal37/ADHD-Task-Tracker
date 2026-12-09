@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { button, captureField } from './helpers.ts'
+import { button, captureField, comeBack } from './helpers.ts'
 import { idb, seed, task } from './idb.ts'
 import { litCount } from './lit.ts'
 import { fakeSupabase, goodCode, user } from './supabase.ts'
@@ -85,6 +85,7 @@ test('signing out with unsent changes says so first', async ({ page }) => {
   const server = await start(page)
   await signIn(page)
   server.down = true
+  await comeBack(page) // a sync that is failing must not hold up Sign out
   await captureField(page).fill('not sent')
   await button(page, 'Add').click()
   await button(page, 'Sign out').click()

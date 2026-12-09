@@ -30,7 +30,7 @@ export function DeleteAccount() {
 
   return (
     <div className="stack">
-      <p role="status">{deleted && words.deleted}</p>
+      <p role="status">{deleted && !state?.account && words.deleted}</p>
       {/* An ended session can't prove who is asking, so sign in again first. */}
       {state?.account && !state.needsSignIn && (
         <>

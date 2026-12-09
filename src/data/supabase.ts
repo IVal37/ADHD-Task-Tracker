@@ -11,8 +11,13 @@ let loading: Promise<SupabaseClient> | null = null
 
 export function supabase(): Promise<SupabaseClient> {
   loading ??= import('@supabase/supabase-js')
-    // Sign-in is by typed code, so nothing is ever read from the address.
-    .then(({ createClient }) => createClient(url!, key!, { auth: { detectSessionInUrl: false } }))
+    .then(({ createClient }) => createClient(url!, key!, {
+      // Sign-in is by typed code, so nothing is ever read from the address.
+      auth: { detectSessionInUrl: false },
+      // Sync tries again on open, focus and reconnect. The library's own retries would hold the
+      // sync lock for seconds, and Sign out waits for it.
+      db: { retry: false },
+    }))
     .catch((error: unknown) => {
       loading = null
       throw error

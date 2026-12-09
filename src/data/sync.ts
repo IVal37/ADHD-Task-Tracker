@@ -106,7 +106,8 @@ export async function pull(remote: Remote, now: Date = new Date()): Promise<void
     // If a row was left alone, ask for it again next time.
     const all = [...repeats, ...tasks]
     if (all.every(r => !pending.has(r.id))) {
-      const newest = Math.max(...all.map(r => Date.parse(r.updated_at)), cursor ? Date.parse(cursor) : 0)
+      // Not Math.max(...all): a very long history has more rows than a call takes arguments.
+      const newest = all.reduce((max, r) => Math.max(max, Date.parse(r.updated_at)), cursor ? Date.parse(cursor) : 0)
       if (newest) await setLocal('pull_cursor', new Date(newest).toISOString())
     }
     await setLocal('pulled_at', now.toISOString())
