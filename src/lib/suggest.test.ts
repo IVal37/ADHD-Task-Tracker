@@ -51,3 +51,30 @@ test('empty, hidden and single-task lists', () => {
   expect(suggest([T('later', { hidden_until: '2026-12-07' })], c, today).picks).toEqual([])
   expect(ids(suggest([T('only', { effort: 3, minutes: 60 })], c, today))).toEqual(['only'])
 })
+
+test('the avoided task is not named in the due today line either', () => {
+  const tasks = [T('taxes', { important: true, due_on: today }), T('a'), T('b')]
+  const r = suggest(tasks, { energy: 2, mood: 'fine', minutes: 20, avoiding: 'taxes' }, today)
+  expect(ids(r)).not.toContain('taxes')
+  expect(r.dueToday).toEqual([])
+})
+
+test('whatever the list and answers, avoid mode never offers the avoided task', () => {
+  let seed = 7
+  const next = (n: number) => (seed = (seed * 48271) % 2147483647) % n
+  const days = [null, '2026-12-05', today, '2026-12-07']
+  for (let run = 0; run < 500; run++) {
+    const tasks = Array.from({ length: 1 + next(6) }, (_, i) => T(`t${i}`, {
+      effort: [null, 1, 2, 3][next(4)], minutes: [null, 5, 20, 60][next(4)], important: next(2) === 0,
+      due_on: days[next(4)], skips: next(4),
+    }))
+    const avoiding = tasks[next(tasks.length)].id
+    const passed = new Set(tasks.filter(() => next(4) === 0).map(t => t.id))
+    const checkin = {
+      energy: ([1, 2, 3] as const)[next(3)], mood: (['low', 'stressed', 'scattered', 'fine'] as const)[next(4)],
+      minutes: ([5, 20, 60] as const)[next(3)], avoiding,
+    }
+    const r = suggest(tasks, checkin, today, passed)
+    expect([...ids(r), ...r.dueToday.map(t => t.id)], `run ${run}`).not.toContain(avoiding)
+  }
+})

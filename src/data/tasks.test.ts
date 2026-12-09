@@ -1,11 +1,12 @@
 import { beforeEach, expect, test } from 'vitest'
 import { currentCheckin, saveCheckin } from './checkins.ts'
+import { nowView } from '../lib/now.ts'
 import { db } from './db.ts'
 import { getLocal, setLocal } from './local.ts'
 import { refreshRepeats } from './refresh.ts'
 import {
   addTask, applyToRule, completeTask, editTask, notNeeded, notToday, openTasks, reopenTask, setKind,
-  suggestionsFor, undoNotToday,
+  undoNotToday,
 } from './tasks.ts'
 import { setSignedIn } from './write.ts'
 
@@ -13,6 +14,12 @@ const today = '2026-12-07'
 const now = new Date('2026-12-07T20:00:00Z')
 const checkin = { energy: 2, mood: 'fine', minutes: 60 } as const
 const add = (text: string) => addTask(text, today, now)
+
+/** The suggestions Now would show for what is stored. */
+async function suggested() {
+  const view = nowView(await db.tasks.toArray(), { ...checkin, passed: [], avoid_since: null, offered: false }, null, today)
+  return view.kind === 'picks' ? view.picks : []
+}
 
 beforeEach(async () => {
   setSignedIn(false)
@@ -53,7 +60,7 @@ test('finished and deleted tasks are never suggested', async () => {
   const [a, b] = await openTasks()
   await completeTask(a.id, now)
   await db.tasks.update(b.id, { deleted_at: now.toISOString() })
-  const { picks } = await suggestionsFor(checkin, today)
+  const picks = await suggested()
   expect(picks).toHaveLength(1)
   expect([a.id, b.id]).not.toContain(picks[0].task.id)
   expect((await db.tasks.get(a.id))!.done_at).toBe(now.toISOString())
@@ -61,12 +68,12 @@ test('finished and deleted tasks are never suggested', async () => {
 
 test('guesses fill gaps for suggestions but are never stored, and user values win', async () => {
   await add('dishes')
-  const { picks } = await suggestionsFor(checkin, today)
+  const picks = await suggested()
   expect(picks[0].task).toMatchObject({ effort: 1, minutes: 5, hands_on: true })
   const [stored] = await openTasks()
   expect(stored).toMatchObject({ effort: null, minutes: null, hands_on: null })
   await db.tasks.update(stored.id, { effort: 3 })
-  expect((await suggestionsFor(checkin, today)).picks[0].task).toMatchObject({ effort: 3, minutes: 5 })
+  expect((await suggested())[0].task).toMatchObject({ effort: 3, minutes: 5 })
 })
 
 test('signed in, a repeat is queued before its first copy', async () => {

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { idb } from './idb.ts'
+import { idb, open } from './idb.ts'
 import { litCount } from './lit.ts'
 
 test.use({ timezoneId: 'America/Los_Angeles' })
@@ -17,6 +17,7 @@ async function save(page: Page, text: string) {
 
 test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-07T09:00:00-08:00') })
+  await open(page, '#/now')
 })
 
 test('from a cold open, type and Add saves a task', async ({ page }) => {
@@ -142,6 +143,7 @@ async function fakeSpeech(page: Page, mode: Mode) {
     w.SpeechRecognition = Fake
     w.webkitSpeechRecognition = Fake
   }, mode)
+  await page.reload() // the fake is in place from the next load
 }
 
 const mic = (page: Page) => page.getByRole('button', { name: 'Speak a task' })

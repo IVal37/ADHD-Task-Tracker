@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { idb, repeat, seed } from './idb.ts'
+import { idb, open, repeat, seed } from './idb.ts'
 import { litCount } from './lit.ts'
 
 test.use({ timezoneId: 'America/Los_Angeles' })
@@ -216,7 +216,7 @@ test('rules are grouped in order, with nothing lit', async ({ page }) => {
 })
 
 test('an empty screen says how to make one', async ({ page }) => {
-  await page.goto('#/repeats')
+  await open(page, '#/repeats')
   await expect(page.getByText('Nothing repeats yet.')).toBeVisible()
   await expect(page.getByText('Add one below and choose Daily, Weekly or Monthly.')).toBeVisible()
 })

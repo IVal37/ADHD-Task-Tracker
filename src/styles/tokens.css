@@ -13,6 +13,8 @@
   --lit: #FFC940;
   --lit-soft: #E3D3A0;
   --on-lit: #1B2B3D;
+  /* Text on a solid --on-lit button inside the lit area. */
+  --on-solid: #FFFFFF;
   /* In Day the lit area needs a 2px border, because yellow on pale grey is weak for low vision. */
   --lit-edge: var(--on-lit);
   color-scheme: light;

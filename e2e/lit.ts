@@ -15,8 +15,9 @@ export async function litCount(page: Page): Promise<number> {
 
     const borders = ['borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor'] as const
     return [...document.querySelectorAll('body *')].filter(el => {
+      // Also skips anything inside a hidden parent.
+      if (!el.checkVisibility({ visibilityProperty: true })) return false
       const s = getComputedStyle(el)
-      if (s.display === 'none' || s.visibility === 'hidden') return false
       if (s.backgroundColor === lit) return true
       return borders.some(side => s[side] === lit && parseFloat(s[side.replace('Color', 'Width') as 'borderTopWidth']) > 0)
     }).length

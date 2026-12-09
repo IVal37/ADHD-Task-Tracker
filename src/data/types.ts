@@ -1,6 +1,7 @@
 // Local rows use the SQL column names, so sync can copy them as they are. user_id stays on the server.
+import type { Session } from '../lib/now.ts'
 import type { Repeat } from '../lib/repeats.ts'
-import type { CheckIn, Task } from '../lib/suggest.ts'
+import type { Task } from '../lib/suggest.ts'
 
 export type TaskRow = Task & {
   status: 'open' | 'done' | 'lapsed' | 'dropped'
@@ -23,7 +24,7 @@ export type RepeatRow = Repeat & {
 }
 
 /** Mood and energy stay on the device. There is one row, overwritten each time. */
-export type CheckinRow = CheckIn & { id: 'current'; at: string; day: string }
+export type CheckinRow = Session & { id: 'current'; at: string; day: string }
 
 export type SettingRow = { key: string; value: unknown }
 

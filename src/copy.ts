@@ -3,8 +3,10 @@
 const ordinal = (n: number) =>
   `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
 
+const appName = 'Sidedoor'
+
 export const copy = {
-  appName: 'Sidedoor',
+  appName,
   appDescription: 'A task list that gets you from stuck to doing something useful.',
   locale: 'en-US',
 
@@ -18,6 +20,9 @@ export const copy = {
   settings: 'Settings',
   back: 'Back',
   undo: 'Undo',
+  start: 'Start',
+  done: 'Done',
+  stopHere: 'Stop here',
 
   capture: {
     label: "What's on your mind?",
@@ -58,6 +63,52 @@ export const copy = {
   now: {
     screenName: 'Now',
     empty: "Nothing here yet. Add one thing that's on your mind.",
+    allHidden: "That's everything for today.",
+    questions: { energy: "How's your energy?", mood: "How's your head?", minutes: 'How long have you got?' },
+    energies: { 1: 'Flat', 2: 'OK', 3: 'Charged' },
+    moods: { low: 'Low', stressed: 'Stressed', scattered: 'Scattered', fine: 'Fine' },
+    justPick: 'Just pick something',
+    length: (minutes: number) => (minutes === 60 ? 'an hour' : `${minutes} minutes`),
+    efforts: { 1: 'easy', 2: 'medium', 3: 'hard' },
+    justFive: 'Just 5 minutes of it',
+    orBigger: 'Or something bigger',
+    orThis: 'Or this one',
+    somethingElse: 'Something else',
+    avoidingQuestion: 'Avoiding something?',
+    whichOne: 'Which one are you avoiding?',
+    leaving: (title: string) => `Leaving alone: ${title}`,
+    leavingDue: (title: string, when: string) => `Leaving alone: ${title}, due ${when}`,
+    offer: (title: string) => `Two minutes of ${title}?`,
+    offerDue: (when: string) => `Due ${when}.`,
+    firstMove: "What's the very first move?",
+    putOff: (title: string) => `Not today: ${title}`,
+    everything: "That's everything. Start again, or rest.",
+    startAgain: 'Start again',
+    dueToday: (titles: string[]) => `Due today: ${titles.join(', ')}`,
+    restToday: 'Rest today',
+    resting: 'Resting today.',
+    started: 'Started. That counts.',
+  },
+  doing: {
+    first: (step: string) => `First: ${step}`,
+    minutes: (gone: number, all: number) => `${gone} of ${all} minutes`,
+  },
+  firstRun: {
+    installTitle: `Add ${appName} to your home screen first`,
+    installWhy: 'Tasks you add here would not move to the installed app.',
+    installSteps: [
+      "Tap Share. If you don't see it, tap the three dots first.",
+      'Tap Add to Home Screen. You may need to scroll down.',
+      'Leave Open as Web App on, if you see it, then tap Add.',
+      `Open ${appName} from your home screen.`,
+    ],
+    continueInBrowser: 'Continue in browser',
+    sevenDays: "Safari deletes a site's data after 7 days without a tap on it, so tasks kept in the browser can be lost. The installed app does not do this.",
+    thought: "What's one thing on your mind?",
+    comeBack: 'Want any of these to come back by themselves?',
+    starters: { meds: 'Take meds', dishes: 'Dishes', trash: 'Trash', laundry: 'Laundry', bills: 'Pay bills' },
+    addThese: 'Add these',
+    skip: 'Skip',
   },
   list: {
     screenName: 'List',

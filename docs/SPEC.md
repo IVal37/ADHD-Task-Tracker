@@ -137,7 +137,9 @@ How refresh works is already written in `src/lib/repeats.ts`:
 2. "How's your head?" Low, Stressed, Scattered, Fine
 3. "How long have you got?" 5 minutes, 20 minutes, An hour
 
-"Just pick something" skips all three and assumes OK, Fine, 20 minutes. Answers last 3 hours or until the day turns over. They are stored in IndexedDB only.
+"Just pick something" skips all three and assumes OK, Fine, 20 minutes. Answers last 3 hours or until the day turns over. They are stored in IndexedDB only. Expiry is checked on open, on return, when the day changes and after a tap, never on a timer, so the screen doesn't change by itself.
+
+A quiet line at the top reads "Done today: N" once something is finished. If every open task is hidden by **Not today**, Now says "That's everything for today."
 
 **Two suggestions.** The first is the one to start with, and the only lit thing. It is usually the easier one, but a task due today can put a harder one first.
 
@@ -162,15 +164,16 @@ How refresh works is already written in `src/lib/repeats.ts`:
 - Low energy favours easy tasks, and the second is never harder than medium. High energy gets a warm-up and a hard one. Low or stressed lowers the bar by one step.
 - If the second pick is also easy, its label reads "Or this one".
 - If nothing fits the time, `justStart` is true and the label reads "Just 5 minutes of it".
-- **Something else** passes both picks for this check-in and adds one to `skips`, at most once per task per day. When everything has been passed: "That's everything. Start again, or rest."
+- The line under the first task reads like "5 minutes, easy". Unknown values are left out.
+- **Something else** passes both picks for this check-in and adds one to `skips`, at most once per task per day. When everything has been passed: "That's everything. Start again, or rest." **Start again** asks the three questions again, which also ends avoid mode.
 - Deadlines are never hidden by low energy. Anything due today that isn't a pick appears as one plain line.
 - Empty list: "Nothing here yet. Add one thing that's on your mind."
 
-**Avoid mode.** "Avoiding something?" opens the user's open tasks, important ones first. Tap the one being dodged.
+**Avoid mode.** "Avoiding something?" opens the user's open tasks, important ones first, inside the lit area: five, then "Show N more". Tap the one being dodged. It is also left out of the "Due today" line.
 
 - It leaves the suggestions. A quiet line reads "Leaving alone: Taxes", with **Undo**.
 - The other picks now come from tasks that are important or due soon, when there are at least two. The difficulty goes up one step if energy is OK or better.
-- After 2 completed tasks, the quiet line becomes an offer, once: "Two minutes of Taxes?" with **Start** and **Not today**. If the task has no first step, ask "What's the very first move?" with one field.
+- After 2 completed tasks, the quiet line becomes an offer, once: "Two minutes of Taxes?" with **Start** and **Not today**. If the task has no first step, ask "What's the very first move?" with one field, which may be left empty. The offer is not lit. **Not today** works as it does in List, with **Undo** for 4 seconds, and ends avoid mode.
 - If the avoided task is due today or tomorrow, the line says so from the start: "Leaving alone: Taxes, due tomorrow". Be honest, not loud.
 - Avoid mode ends when the check-in expires, or when the user taps Undo.
 
@@ -186,19 +189,22 @@ How refresh works is already written in `src/lib/repeats.ts`:
    Stop here              Add a thought
 ```
 
-- The bar fills over the estimated time, with no numbers unless tapped. When full it stops. No alarm.
+- The bar fills over the estimated time (20 minutes if unknown, 5 for "Just 5 minutes of it", 2 for the avoid offer), with no numbers unless tapped. When full it stops. No alarm.
+- Doing has its own address, `#/doing`, and is remembered on the device, so a reload picks the bar up where it was. The phone's back button works as **Stop here**.
 - **Stop here** returns to Now and keeps the task open. The line reads "Started. That counts."
-- **Add a thought** opens the capture field, saves, and returns. This catches distractions without leaving.
+- **Add a thought** opens the capture field, saves, and returns, without the One time to Monthly choices. This catches distractions without leaving.
 - Keep the screen awake while Doing, where supported.
 - **Done** gives one 200ms movement, then new suggestions and "Done today: 4".
 
-**Rest day.** A link under the suggestions. Until the day turns over, Now shows only things due today, and no nudge is sent. It syncs as `rest_on`, because the server sends the nudge.
+**Rest day.** A link under the suggestions, **Rest today**. Until the day turns over, Now shows only things due today, and no nudge is sent. There is no check-in: the screen reads "Resting today." with **Undo**, the first task due today is lit with **Start**, and any others sit below it. With nothing due, nothing is lit. It syncs as `rest_on`, because the server sends the nudge.
 
 ### 3.6 First run
 
+Shown only on a device with no tasks and no repeats. A reload resumes the step it was on.
+
 1. If it's an iPhone browser tab, show how to add it to the home screen first, with "Continue in browser" below. Safari and the installed app do not share storage [6], so tasks added before installing would be left behind. "Continue in browser" must also say plainly that Safari deletes a site's data after 7 days without a tap on it [10]; the installed app is exempt. The app asks for persistent storage on open, but WebKit does not document that this lifts the 7-day limit.
-2. "What's one thing on your mind?" Save it.
-3. "Want any of these to come back by themselves?" Take meds, Dishes, Trash, Laundry, Pay bills. Nothing preselected. **Add these** or **Skip**.
+2. "What's one thing on your mind?" Save it, or **Skip**.
+3. "Want any of these to come back by themselves?" Take meds, Dishes, Trash, Laundry, Pay bills. Nothing preselected. **Add these** or **Skip**. Each shows its rule, anchored to today as in 3.1: meds and dishes daily, trash and laundry weekly, bills monthly.
 4. Land on Now. No tour, no account.
 
 ### 3.7 Settings
@@ -279,10 +285,11 @@ Restrict CORS to the app's own addresses. Never log titles, audio or transcripts
 | `--lit` | `#FFC940` | `#FFC940` | The one lit area |
 | `--lit-soft` | `#E3D3A0` | `#CDBB86` | Replaces `--lit` in lower contrast mode |
 | `--on-lit` | `#1B2B3D` | `#1B2B3D` | Text and solid buttons on lit |
+| `--on-solid` | `#FFFFFF` | `#FFFFFF` | Text on a solid button on lit |
 
 All text pairs measure at least 5.4:1 and borders at least 3.1:1. In Day, the lit area also needs a 2px `--on-lit` border, because yellow on pale grey is weak for low vision.
 
-What is lit on each screen: the check-in or first suggestion on Now, the Done button on Doing, the Add button only while the capture field has text. While Add is lit, the suggestion behind it drops to `--band`. List and Repeats have nothing lit at rest.
+What is lit on each screen: the check-in, avoid list or first suggestion on Now, the Done button on Doing, **Add these** in first run once something is ticked, the Add button only while the capture field has text. While Add is lit, anything else lit drops to `--band`. List and Repeats have nothing lit at rest.
 
 ### Type
 
@@ -332,7 +339,7 @@ Done when: from a cold open, a typed task is saved in two actions (type, Add); i
 Done when: daily, weekly, monthly and interval tasks appear and lapse correctly in end-to-end tests with a faked clock, including a schedule change, a pause and a 1 am open.
 
 **Phase 4: Now, avoid mode, Doing, first run.** Section 3.5 and 3.6. This is the heart of the app, so spend the most design time here.
-Done when: open to Start takes 4 taps or fewer with a check-in and 2 without; only one element uses `--lit` in every state, checked by a test; avoid mode never suggests the avoided task except in its one offer.
+Done when: open to Start takes 4 taps or fewer with a check-in and 2 without; only one element uses `--lit` in every state, checked by a test; avoid mode never suggests the avoided task except in its one offer; a fresh open reaches Now with no account, and an iPhone browser tab sees the install step first.
 
 **Phase 5: accounts and sync.** Apply the migration in its own commit, then sign-in, outbox, pull, export, delete account.
 Done when: `db:test` proves one user can't read or change another's rows, upgrade their own plan or reset usage; two browsers converge after both edit offline; deleting the account leaves no rows.

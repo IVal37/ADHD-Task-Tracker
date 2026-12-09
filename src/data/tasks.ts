@@ -1,8 +1,6 @@
 import { v4 as uuidv4 } from 'uuid'
 import { anchoredRule, parseCapture, type Kind, type RepeatDraft } from '../lib/capture.ts'
-import { withGuess } from '../lib/guess.ts'
 import { addDays, firstOccurrence } from '../lib/repeats.ts'
-import { suggest, type CheckIn } from '../lib/suggest.ts'
 import { db } from './db.ts'
 import { refreshRepeats } from './refresh.ts'
 import { deleteRepeat } from './repeats.ts'
@@ -127,8 +125,4 @@ export async function setKind(saved: Saved, kind: Kind, today: string, now: Date
 export async function openTasks(): Promise<TaskRow[]> {
   const open = await db.tasks.where('status').equals('open').toArray()
   return open.filter(t => !t.deleted_at)
-}
-
-export async function suggestionsFor(checkin: CheckIn, today: string, passed?: ReadonlySet<string>) {
-  return suggest((await openTasks()).map(withGuess), checkin, today, passed)
 }

@@ -203,3 +203,112 @@ button:disabled { cursor: default; }
 .deleted { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: var(--target); }
 .stack .field { flex: none; width: 100%; }
 .settings .field { background: var(--band); }
+
+/* The task on Now and Doing. */
+.task-name { font: var(--text-task); letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: anywhere; margin: 0; }
+
+/* A button that is the lit thing: Done on Doing, Add these in first run. */
+.lit-button {
+  width: 100%;
+  min-height: 64px;
+  padding: 0 var(--space-3);
+  background: var(--lit);
+  color: var(--on-lit);
+  border: 2px solid var(--lit-edge);
+  border-radius: var(--radius);
+  font-weight: var(--weight-strong);
+}
+.lit-button[data-dim] { background: var(--band); color: var(--ink); border-color: var(--edge); }
+.lit-button[data-pressed] { animation: press 200ms ease-out; }
+@keyframes press { 50% { transform: translateY(4px); } }
+
+/* Doing: everything sits low, near the thumb. */
+.screen.doing {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--edge-gap) calc(var(--space-3) + env(safe-area-inset-bottom));
+}
+.doing .capture-area { padding: 0; }
+.bar { width: 100%; margin-top: var(--space-4); }
+.bar-track {
+  display: block;
+  height: 16px;
+  overflow: hidden;
+  background: var(--band);
+  border: 2px solid var(--edge);
+  border-radius: 4px;
+}
+.bar-fill { display: block; height: 100%; background: var(--quiet); }
+
+/* Now: the lit doorway fills the free height, with its words and Start at the bottom. */
+.screen.now { display: flex; flex-direction: column; padding: 0 0 var(--space-2); }
+.now-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space-1) var(--space-3);
+  min-height: var(--target);
+  padding: var(--space-2) var(--edge-gap);
+}
+.door {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  margin-right: var(--edge-gap);
+  padding: var(--space-5) var(--edge-gap) var(--edge-gap);
+  background: var(--lit);
+  color: var(--on-lit);
+  border: 2px solid var(--lit-edge);
+  border-left: 0;
+}
+.door :focus-visible { outline-color: var(--on-lit); }
+.door[data-dim] { background: var(--band); color: var(--ink); border-color: var(--band); }
+.door[data-dim] :focus-visible { outline-color: var(--ink); }
+/* Headings take focus only so a screen reader reads them. */
+.task-name[tabindex="-1"]:focus { outline: none; }
+.door-detail { margin: var(--space-2) 0 var(--space-4); }
+.solid {
+  min-height: 56px;
+  padding: 0 var(--space-4);
+  background: var(--on-lit);
+  color: var(--on-solid);
+  border: 2px solid var(--on-lit);
+  border-radius: var(--radius);
+  font-weight: var(--weight-strong);
+}
+.door[data-dim] .solid { background: none; color: var(--ink); border-color: var(--ink); }
+.answers { display: flex; flex-direction: column; gap: var(--space-2); width: 100%; margin: var(--space-4) 0 var(--space-2); }
+.answer {
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--on-lit);
+  border-radius: var(--radius);
+  font-weight: var(--weight-strong);
+  overflow-wrap: anywhere;
+}
+.door[data-dim] .answer { border-color: var(--ink); }
+.second { padding: var(--space-4) var(--edge-gap) 0; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.row > p { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.now-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--space-3); padding: var(--space-2) var(--edge-gap) 0; }
+.now-line { padding: var(--space-2) var(--edge-gap) 0; }
+.now-line + .door { margin-top: var(--space-2); }
+
+/* First run: one question at a time, sitting low. */
+.screen.first {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--edge-gap) calc(var(--space-3) + env(safe-area-inset-bottom));
+}
+.first .capture-area { padding: 0; }
+.steps { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding-left: var(--space-4); }
+.starter { display: flex; align-items: center; gap: var(--space-1); min-height: var(--target); cursor: pointer; }
+.first-action { min-height: 64px; }
