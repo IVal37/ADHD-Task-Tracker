@@ -163,6 +163,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 .list-head a { margin-left: auto; }
 .band { background: var(--band); padding: var(--space-2) var(--edge-gap); margin: 0 0 var(--space-4); }
 .band-head { display: flex; justify-content: space-between; align-items: center; width: 100%; font: var(--text-heading); }
+h2.band-head { min-height: var(--target); }
 .band-count { font: var(--text-body); }
 .band-empty { padding: var(--space-2) 0; }
 .task { display: flex; align-items: center; gap: var(--space-1); min-height: var(--target); }
@@ -196,3 +197,9 @@ button:disabled { cursor: default; }
 .stack { display: flex; flex-direction: column; gap: var(--space-1); }
 .editor .field { flex: none; width: 100%; background: var(--ground); }
 .between { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
+
+/* Repeats: the title over its rule, as one target. */
+.rule-row { display: flex; flex-direction: column; justify-content: center; width: 100%; padding: var(--space-1) 0; overflow-wrap: anywhere; }
+.deleted { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: var(--target); }
+.stack .field { flex: none; width: 100%; }
+.settings .field { background: var(--band); }

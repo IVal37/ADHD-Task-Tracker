@@ -1,14 +1,41 @@
+import { useState } from 'react'
 import { copy } from '../copy.ts'
+import { getSetting } from '../data/settings.ts'
+import { setDayStart } from '../data/today.ts'
+import { useLive } from '../ui/useLive.ts'
+
+const HOURS = Array.from({ length: 13 }, (_, hour) => hour) // matches the SQL check
+const storedHour = () => getSetting('day_start_hour')
 
 export function Settings() {
+  const hour = useLive(storedHour)
+  const [saved, setSaved] = useState(false)
+
+  const change = (value: number) => {
+    setDayStart(value).then(() => setSaved(true)).catch((error: unknown) => console.error(error))
+  }
+
   return (
     <main className="screen">
       <header className="screen-head">
         <a className="link quiet small" href="#/list">{copy.back}</a>
       </header>
       <div className="screen-body">
-        <h1 className="heading">{copy.settings}</h1>
-        <p className="quiet">{copy.settingsScreen.empty}</p>
+        <div className="editor settings">
+          <h1 className="heading">{copy.settings}</h1>
+          {hour !== undefined && (
+            <div className="stack">
+              <label className="stack">
+                <span>{copy.settingsScreen.dayStart}</span>
+                <select className="field" value={hour} onChange={event => change(Number(event.target.value))}>
+                  {HOURS.map(h => <option key={h} value={h}>{copy.settingsScreen.hour(h)}</option>)}
+                </select>
+              </label>
+              <p className="quiet small">{copy.settingsScreen.dayStartHint}</p>
+            </div>
+          )}
+          <p className="quiet small" role="status">{saved && copy.settingsScreen.saved}</p>
+        </div>
       </div>
     </main>
   )

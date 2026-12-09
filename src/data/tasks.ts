@@ -1,4 +1,3 @@
-import type { Table, UpdateSpec } from 'dexie'
 import { v4 as uuidv4 } from 'uuid'
 import { anchoredRule, parseCapture, type Kind, type RepeatDraft } from '../lib/capture.ts'
 import { withGuess } from '../lib/guess.ts'
@@ -6,8 +5,9 @@ import { addDays, firstOccurrence } from '../lib/repeats.ts'
 import { suggest, type CheckIn } from '../lib/suggest.ts'
 import { db } from './db.ts'
 import { refreshRepeats } from './refresh.ts'
+import { deleteRepeat } from './repeats.ts'
 import { repeatRow, taskRow, type RepeatRow, type TaskRow } from './types.ts'
-import { commit, type Log } from './write.ts'
+import { change, commit } from './write.ts'
 
 const TEXT_LIMIT = 300 // matches the SQL checks
 
@@ -49,19 +49,6 @@ export async function createRepeat(
   // A separate write, so the repeat is queued before its first copy. Refresh also runs on every open.
   await refreshRepeats(today, now)
   return row.id
-}
-
-/** Writes and queues only what changed. Call inside commit(). */
-async function change<T extends { updated_at: string }>(
-  table: Table<T, string>, name: 'tasks' | 'repeats', id: string, fields: Partial<T>, log: Log, now: Date,
-): Promise<void> {
-  const row = await table.get(id)
-  if (!row) return
-  const changed = Object.entries(fields).filter(([key, value]) => row[key as keyof T] !== value)
-  if (!changed.length) return
-  const patch = { ...Object.fromEntries(changed), updated_at: now.toISOString() }
-  await table.update(id, patch as unknown as UpdateSpec<T>)
-  log({ table: name, row_id: id, op: 'update', patch })
 }
 
 const changeTask = (id: string, fields: Partial<TaskRow>, now: Date) =>
@@ -111,18 +98,6 @@ export function applyToRule(taskId: string, keys: RuleField[], now: Date = new D
   })
 }
 
-/** Soft-deletes the repeat and any copy still open. */
-function removeRepeat(id: string, now: Date): Promise<void> {
-  const gone = { deleted_at: now.toISOString() }
-  return commit([db.tasks, db.repeats], async log => {
-    await change(db.repeats, 'repeats', id, gone, log, now)
-    const copies = await db.tasks.where('repeat_id').equals(id).toArray()
-    for (const copy of copies) {
-      if (copy.status === 'open') await change(db.tasks, 'tasks', copy.id, gone, log, now)
-    }
-  })
-}
-
 /**
  * The One time, Daily, Weekly, Monthly choice. A task is never turned into a copy in place:
  * copy ids come from the repeat, so refresh would make a second one.
@@ -137,12 +112,12 @@ export async function setKind(saved: Saved, kind: Kind, today: string, now: Date
 
   if (kind === 'once') {
     if (!repeatId) return saved
-    await removeRepeat(repeatId, now)
+    await deleteRepeat(repeatId, now)
     if (!taskId) return { title, taskId: await createTask(details, now), repeatId: null }
     await changeTask(taskId, { deleted_at: null }, now)
     return { title, taskId, repeatId: null }
   }
-  if (repeatId) await removeRepeat(repeatId, now)
+  if (repeatId) await deleteRepeat(repeatId, now)
   // One already finished stays in the record.
   else if ((source as TaskRow).status === 'open') await changeTask(taskId!, { deleted_at: now.toISOString() }, now)
   const id = await createRepeat({ ...anchoredRule(kind, today), ...details }, today, now)

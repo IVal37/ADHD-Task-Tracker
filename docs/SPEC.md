@@ -110,6 +110,12 @@ Voice text goes into the field for a quick look before Add. If nothing was heard
 
 Where rules are managed, separate from the things to do. Grouped Daily, Weekly, Monthly, Custom. Each row shows the title and a plain rule, such as "Every Thursday". Tap to edit, pause or delete.
 
+- Custom means a rule counted in days. Groups with nothing in them are not shown. Daily sorts by name, Weekly by day (Monday first), Monthly by day of the month, Custom by length.
+- The editor holds the name and the schedule. First step, time, effort and important are set from a copy in List with **Every time**. A new name also goes on the current copy.
+- How often: Daily (choose the days; at least one), Weekly (one day), Monthly (day 1 to 31) or Custom (every 2 to 365 days). Changes save on each tap. While the row stays open, choosing the first schedule again puts everything back as it was, and the row doesn't move to another group until it is closed.
+- A paused rule stays in its group and reads "Every Thursday. Paused."
+- **Delete** needs no confirmation. The row stays for 4 seconds with **Undo**, which brings back the rule and its open copy.
+
 How refresh works is already written in `src/lib/repeats.ts`:
 
 - Each occurrence has a first day and a last day. When a new period starts, a new one appears and any unfinished old one becomes `lapsed`. There is never more than one open copy.
@@ -118,8 +124,10 @@ How refresh works is already written in `src/lib/repeats.ts`:
 - Ids are derived from the repeat and the date, so two phones create the same row, not two.
 - **Call `refresh()`** on open, when the app regains focus, after a sync, and when `localDay()` changes while open. No server job is needed.
 - **On creating** a repeat, set `starts_on = firstOccurrence(repeat, today)`.
-- **On changing a schedule**, set `starts_on = firstOccurrence(repeat, tomorrow)`, and shorten the current occurrence so `expires_on` is no later than the day before that.
-- **On resuming** a paused repeat, reopen the current occurrence if pausing had lapsed it.
+- **On changing a schedule**, set `starts_on = firstOccurrence(repeat, tomorrow)`, and shorten the current occurrence so `expires_on` is no later than the day before that. A rule counted in days keeps its gap: it starts on the later of tomorrow and the last copy's first day plus the new number of days.
+- **On resuming** a paused repeat, reopen the current occurrence if pausing had lapsed it: the latest copy, when it is `lapsed` and its last day hasn't passed.
+
+**Changing the day start** (Settings, midnight to noon) must never turn today back into yesterday. If the new hour would, the old hour stays in use on this device until the new one reaches the same day.
 
 ### 3.5 Now
 
@@ -232,6 +240,7 @@ Account and sync, day start time, daily nudge, theme (system, day, dusk), lower 
 - A lapse is sent with the condition `status = 'open'`, so a phone that was offline can't undo a completion.
 - Pull rows with `updated_at` after the last pull, minus 2 minutes of overlap, and skip rows with a pending outbox change. If the last pull was over 30 days ago, replace local data with a full pull after flushing.
 - Order on open: flush, pull, `refresh()`. Offline: just `refresh()`.
+- A pulled day start is applied the same way as one changed on this device (3.4), so today never moves back.
 - The last change to reach the server wins, per field. That is enough for one person with two devices.
 - On sign-out, flush, then clear local data. If unsynced changes remain, say so first.
 
@@ -319,7 +328,7 @@ Done when: supplied tests pass; every row of the capture table is a test; moving
 **Phase 2: capture and List.** Section 3.1 and 3.3, plus browser speech.
 Done when: from a cold open, a typed task is saved in two actions (type, Add); it works in airplane mode; a 100-task list still shows at most 20 rows at rest.
 
-**Phase 3: Repeats.** Section 3.4.
+**Phase 3: Repeats.** Section 3.4, and the day start setting from 3.7.
 Done when: daily, weekly, monthly and interval tasks appear and lapse correctly in end-to-end tests with a faked clock, including a schedule change, a pause and a 1 am open.
 
 **Phase 4: Now, avoid mode, Doing, first run.** Section 3.5 and 3.6. This is the heart of the app, so spend the most design time here.
