@@ -1,0 +1,7 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // Only what differs from the CLI's defaults. The hosted project's settings are set in its dashboard.
+  "project_id": "sidedoor",
+  "db": { "major_version": 17 },
+  "auth": { "email": { "otp_length": 6 } }
+}

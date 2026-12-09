@@ -18,7 +18,8 @@ export default defineConfig({
   webServer: {
     command: `npm run build && npm run preview -- --port ${port} --strictPort`,
     url: `http://localhost:${port}${base}`,
-    env: { BASE_PATH: base },
+    // A made-up project: the account tests answer its requests themselves.
+    env: { BASE_PATH: base, VITE_SUPABASE_URL: 'http://supabase.test', VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test' },
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },
