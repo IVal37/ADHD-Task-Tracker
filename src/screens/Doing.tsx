@@ -1,0 +1,81 @@
+import { useEffect, useRef, useState } from 'react'
+import { copy } from '../copy.ts'
+import { loadDoing, stopDoing } from '../data/now.ts'
+import { completeTask } from '../data/tasks.ts'
+import { barSteps } from '../lib/doing.ts'
+import { Capture } from '../ui/Capture.tsx'
+import { leaveDoing } from '../ui/doingRoute.ts'
+import { useLive } from '../ui/useLive.ts'
+import { useWakeLock } from '../ui/useWakeLock.ts'
+
+const DONE_MS = 200
+const report = (error: unknown) => console.error(error)
+
+/** One task and nothing else: no tabs, no capture bar. */
+export function Doing() {
+  const data = useLive(loadDoing)
+  const [now, setNow] = useState(() => Date.now())
+  const [numbers, setNumbers] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const [typing, setTyping] = useState(false)
+  const [saved, setSaved] = useState('')
+  // What was on screen when Done was tapped, so it stays put while the button moves.
+  const [finished, setFinished] = useState<typeof data>()
+  const leaving = useRef(false)
+  useWakeLock()
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  const { doing, task } = finished ?? data ?? {}
+  // Finished, dropped or deleted elsewhere. A copy that lapses mid-task stays: it was started.
+  const gone = !!data && !finished
+    && (!doing || !task || !!task.deleted_at || task.status === 'done' || task.status === 'dropped')
+
+  useEffect(() => {
+    if (!gone || leaving.current) return
+    leaving.current = true
+    stopDoing().then(leaveDoing).catch(report)
+  }, [gone])
+
+  if (gone || !doing || !task) return <main className="screen doing" />
+
+  const finish = () => {
+    if (finished) return
+    setFinished(data)
+    completeTask(task.id).catch(report)
+    stopDoing().catch(report)
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    window.setTimeout(leaveDoing, still ? 0 : DONE_MS)
+  }
+
+  const steps = barSteps(doing.started_at, now, doing.minutes)
+  const minutes = copy.doing.minutes(steps, doing.minutes)
+
+  return (
+    <main className="screen doing">
+      <h1 className="task-name">{task.title}</h1>
+      {task.first_step && <p>{copy.doing.first(task.first_step)}</p>}
+      {/* No numbers unless tapped. A screen reader gets them from the name. */}
+      <button type="button" className="bar" aria-label={minutes} aria-pressed={numbers} onClick={() => setNumbers(!numbers)}>
+        <span className="bar-track"><span className="bar-fill" style={{ width: `${(steps / doing.minutes) * 100}%` }} /></span>
+      </button>
+      {numbers && <p className="quiet small">{minutes}</p>}
+      <button type="button" className="lit-button" data-dim={typing || undefined} data-pressed={!!finished || undefined} onClick={finish}>
+        {copy.done}
+      </button>
+      <div className="between">
+        <button type="button" className="link" onClick={leaveDoing}>{copy.stopHere}</button>
+        <button type="button" className="link" aria-expanded={adding} onClick={() => { setAdding(!adding); setSaved('') }}>
+          {copy.capture.shortcut}
+        </button>
+      </div>
+      {adding && (
+        <Capture focus onTyping={setTyping} onSaved={title => { setAdding(false); setSaved(copy.capture.saved(title)) }} />
+      )}
+      <p className="quiet small" role="status">{saved}</p>
+    </main>
+  )
+}

@@ -18,6 +18,9 @@ export const copy = {
   settings: 'Settings',
   back: 'Back',
   undo: 'Undo',
+  start: 'Start',
+  done: 'Done',
+  stopHere: 'Stop here',
 
   capture: {
     label: "What's on your mind?",
@@ -58,6 +61,10 @@ export const copy = {
   now: {
     screenName: 'Now',
     empty: "Nothing here yet. Add one thing that's on your mind.",
+  },
+  doing: {
+    first: (step: string) => `First: ${step}`,
+    minutes: (gone: number, all: number) => `${gone} of ${all} minutes`,
   },
   list: {
     screenName: 'List',

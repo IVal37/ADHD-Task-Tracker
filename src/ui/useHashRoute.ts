@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
 
-export const routes = ['now', 'list', 'repeats', 'settings'] as const
+export const routes = ['now', 'list', 'repeats', 'settings', 'doing'] as const
 export type Route = (typeof routes)[number]
 
 const fromHash = (): Route | null => {

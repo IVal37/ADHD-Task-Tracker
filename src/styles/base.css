@@ -203,3 +203,41 @@ button:disabled { cursor: default; }
 .deleted { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: var(--target); }
 .stack .field { flex: none; width: 100%; }
 .settings .field { background: var(--band); }
+
+/* The task on Now and Doing. */
+.task-name { font: var(--text-task); letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: anywhere; margin: 0; }
+
+/* A button that is the lit thing: Done on Doing, Add these in first run. */
+.lit-button {
+  width: 100%;
+  min-height: 64px;
+  padding: 0 var(--space-3);
+  background: var(--lit);
+  color: var(--on-lit);
+  border: 2px solid var(--lit-edge);
+  border-radius: var(--radius);
+  font-weight: var(--weight-strong);
+}
+.lit-button[data-dim] { background: var(--band); color: var(--ink); border-color: var(--edge); }
+.lit-button[data-pressed] { animation: press 200ms ease-out; }
+@keyframes press { 50% { transform: translateY(4px); } }
+
+/* Doing: everything sits low, near the thumb. */
+.screen.doing {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--edge-gap) calc(var(--space-3) + env(safe-area-inset-bottom));
+}
+.doing .capture-area { padding: 0; }
+.bar { width: 100%; margin-top: var(--space-4); }
+.bar-track {
+  display: block;
+  height: 16px;
+  overflow: hidden;
+  background: var(--band);
+  border: 2px solid var(--edge);
+  border-radius: 4px;
+}
+.bar-fill { display: block; height: 100%; background: var(--quiet); }

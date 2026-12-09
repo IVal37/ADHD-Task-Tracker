@@ -33,7 +33,15 @@ async function micAsking(): Promise<boolean> {
   }
 }
 
-export function Capture() {
+type Props = {
+  /** Told when Add appears or goes, so anything else lit can step back. */
+  onTyping?: (typing: boolean) => void
+  /** Doing and first run: save and hand back, without the how-often choices. */
+  onSaved?: (title: string) => void
+  focus?: boolean
+}
+
+export function Capture({ onTyping, onSaved, focus }: Props) {
   const [fromUrl] = useState(() => readAdd(window.location.search))
   const [text, setText] = useState(fromUrl ?? '')
   const [offer, setOffer] = useState<Offer | null>(null)
@@ -54,6 +62,14 @@ export function Capture() {
   }, [fromUrl])
 
   useEffect(() => () => session.current?.cancel(), [])
+
+  useEffect(() => { if (focus) field.current?.focus() }, [focus])
+
+  const typing = text.trim() !== ''
+  useEffect(() => {
+    onTyping?.(typing)
+    return () => onTyping?.(false)
+  }, [typing, onTyping])
 
   const show = (next: Offer | null) => {
     latest.current = next
@@ -79,6 +95,7 @@ export function Capture() {
       try {
         const saved = await addTask(typed, await today())
         if (!saved) return
+        if (onSaved) return onSaved(saved.title)
         show(await offerFor(saved))
         setSaid(copy.capture.saved(saved.title))
       } catch (error) {
@@ -141,7 +158,7 @@ export function Capture() {
           aria-label={copy.capture.label} placeholder={copy.capture.label}
           onChange={event => { setText(event.target.value); setNote('') }}
         />
-        {text.trim() !== '' && (
+        {typing && (
           <button type="submit" className="add" onMouseDown={event => event.preventDefault()}>{copy.capture.add}</button>
         )}
         <button
