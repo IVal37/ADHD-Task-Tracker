@@ -4,12 +4,13 @@ import { canSync } from '../data/session.ts'
 import { getSetting } from '../data/settings.ts'
 import { setDayStart } from '../data/today.ts'
 import { Account } from '../ui/Account.tsx'
+import { ExportData } from '../ui/ExportData.tsx'
 import { useLive } from '../ui/useLive.ts'
 
 const HOURS = Array.from({ length: 13 }, (_, hour) => hour) // matches the SQL check
 const storedHour = () => getSetting('day_start_hour')
 
-export function Settings() {
+export function Settings({ today }: { today: string }) {
   const hour = useLive(storedHour)
   const [saved, setSaved] = useState(false)
 
@@ -38,6 +39,7 @@ export function Settings() {
             </div>
           )}
           <p className="quiet small" role="status">{saved && copy.settingsScreen.saved}</p>
+          <ExportData today={today} />
         </div>
       </div>
     </main>

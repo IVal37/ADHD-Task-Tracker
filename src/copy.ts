@@ -160,6 +160,10 @@ export const copy = {
     hour: (h: number) => (h === 0 ? 'Midnight' : h === 12 ? 'Noon' : `${h} am`),
     saved: 'Saved.',
   },
+  exportData: {
+    button: 'Export everything',
+    hint: 'A file of your tasks, repeats and settings, in JSON.',
+  },
   account: {
     heading: 'Account and sync',
     why: 'Optional. Sign in to keep your tasks on more than one device.',
