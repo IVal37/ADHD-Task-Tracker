@@ -5,7 +5,32 @@ import { db } from './db.ts'
 import type { CheckinRow } from './types.ts'
 
 export async function saveCheckin(answers: CheckIn, today: string, now: Date = new Date()): Promise<void> {
-  await db.checkins.put({ ...answers, id: 'current', at: now.toISOString(), day: today })
+  await db.checkins.put({
+    ...answers, passed: [], avoid_since: null, offered: false, id: 'current', at: now.toISOString(), day: today,
+  })
+}
+
+/** "Start again": the three questions come back, and passes and avoid mode go with the old answers. */
+export async function clearCheckin(): Promise<void> {
+  await db.checkins.delete('current')
+}
+
+export async function startAvoiding(taskId: string, now: Date = new Date()): Promise<void> {
+  await db.checkins.update('current', { avoiding: taskId, avoid_since: now.toISOString(), offered: false })
+}
+
+export async function stopAvoiding(): Promise<void> {
+  await db.checkins.update('current', { avoiding: undefined, avoid_since: null, offered: false })
+}
+
+/** The offer comes once. */
+export async function markOffered(): Promise<void> {
+  await db.checkins.update('current', { offered: true })
+}
+
+/** Puts back what "Not today" on the offer took away. */
+export async function resumeAvoiding(taskId: string, since: string): Promise<void> {
+  await db.checkins.update('current', { avoiding: taskId, avoid_since: since, offered: false })
 }
 
 export async function currentCheckin(today: string, now: Date = new Date()): Promise<CheckinRow | undefined> {

@@ -6,8 +6,22 @@ import { db } from './db.ts'
 /** The old day start, still in use until the new one reaches `day`. See today.ts. */
 export type HeldStart = { hour: number; day: string }
 
-type Local = { folded: Section[]; speech_failed: boolean; held_day_start: HeldStart | null }
-const defaults: Local = { folded: [], speech_failed: false, held_day_start: null }
+/** The task on the Doing screen. `minutes` is how long its bar runs. */
+export type Doing = { task_id: string; started_at: string; minutes: number }
+
+/** Tasks already counted as passed by "Something else" on `day`. */
+export type Skipped = { day: string; ids: string[] }
+
+/** The next first-run step. */
+export type FirstRunStep = 'install' | 'thought' | 'repeats' | 'done'
+
+type Local = {
+  folded: Section[]; speech_failed: boolean; held_day_start: HeldStart | null
+  doing: Doing | null; skipped: Skipped | null; first_run: FirstRunStep | null
+}
+const defaults: Local = {
+  folded: [], speech_failed: false, held_day_start: null, doing: null, skipped: null, first_run: null,
+}
 
 export async function getLocal<K extends keyof Local>(key: K): Promise<Local[K]> {
   const row = await db.settings.get(key)
