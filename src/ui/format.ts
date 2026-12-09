@@ -14,6 +14,10 @@ export function whenText(when: When): string {
   return when.until ? copy.when.until(word) : word
 }
 
+export const longDay = (day: string) => format(day, { weekday: 'long', month: 'short', day: 'numeric' })
+
+export const MONDAY_FIRST = [1, 2, 3, 4, 5, 6, 0] as const
+
 export function ruleText(rule: Repeat): string {
   const days = [...rule.weekdays].sort().join()
   if (rule.freq === 'weekly') return copy.rule.weekly(copy.rule.days[rule.weekdays[0]])
@@ -22,5 +26,5 @@ export function ruleText(rule: Repeat): string {
   if (!days) return copy.rule.daily
   if (days === '1,2,3,4,5') return copy.rule.weekdays
   if (days === '0,6') return copy.rule.weekends
-  return rule.weekdays.map(d => copy.rule.days[d]).join(', ')
+  return MONDAY_FIRST.filter(d => rule.weekdays.includes(d)).map(d => copy.rule.days[d]).join(', ')
 }

@@ -11,6 +11,7 @@ test.each([
   [rule({}), 'Every day'],
   [rule({ weekdays: [1, 2, 3, 4, 5] }), 'Weekdays'],
   [rule({ weekdays: [6, 0] }), 'Weekends'],
+  [rule({ weekdays: [0, 3, 1] }), 'Monday, Wednesday, Sunday'],
   [rule({ freq: 'weekly', weekdays: [4] }), 'Every Thursday'],
   [rule({ freq: 'monthly', month_day: 1 }), 'Monthly on the 1st'],
   [rule({ freq: 'monthly', month_day: 22 }), 'Monthly on the 22nd'],
