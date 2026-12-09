@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 
 export type Row = Record<string, unknown> & { id: string; title: string; status: string; period_start: string }
-type Store = 'tasks' | 'repeats'
+type Store = 'tasks' | 'repeats' | 'settings'
 
 /** Reads or writes the app's own database, once the app has created it. */
 export function idb(page: Page, store: Store, put?: object | object[]): Promise<Row[]> {
@@ -42,11 +42,15 @@ export const repeat = (n: number, o: object = {}) => ({
   first_step: null, created_at: at, updated_at: at, deleted_at: null, ...o,
 })
 
-/** Opens the app, writes rows, and reloads so it reads them. */
+/** Opens the app past first run, writes rows, and reloads so it reads them. */
 export async function seed(page: Page, hash: string, rows: { tasks?: object[]; repeats?: object[] }) {
   await page.goto(hash)
   await databaseReady(page)
+  await idb(page, 'settings', { key: 'first_run', value: 'done' })
   if (rows.repeats) await idb(page, 'repeats', rows.repeats)
   if (rows.tasks) await idb(page, 'tasks', rows.tasks)
   await page.reload()
 }
+
+/** Opens the app as someone who has used it before. */
+export const open = (page: Page, hash: string) => seed(page, hash, {})

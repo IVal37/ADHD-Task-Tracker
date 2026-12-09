@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { repeat, seed, task } from './idb.ts'
+import { open, repeat, seed, task } from './idb.ts'
 import { litCount } from './lit.ts'
 
 const screens = [
@@ -7,6 +7,10 @@ const screens = [
   { hash: '#/list', name: 'List', tab: 'List' },
   { hash: '#/repeats', name: 'Repeats', tab: 'Repeats' },
 ] as const
+
+test.beforeEach(async ({ page }) => {
+  await open(page, '#/now')
+})
 
 for (const s of screens) {
   test(`${s.hash} shows ${s.name} and marks its tab`, async ({ page }) => {

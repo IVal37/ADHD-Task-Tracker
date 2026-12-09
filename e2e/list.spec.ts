@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { idb, repeat, seed, task } from './idb.ts'
+import { idb, open, repeat, seed, task } from './idb.ts'
 import { litCount } from './lit.ts'
 
 test.use({ timezoneId: 'America/Los_Angeles' })
@@ -14,6 +14,7 @@ const choice = (page: Page, group: string, name: string) =>
 
 test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-07T09:00:00-08:00') })
+  await open(page, '#/now')
 })
 
 test('100 tasks show at most 20 rows at rest', async ({ page }) => {
