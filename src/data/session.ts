@@ -7,7 +7,7 @@ import { refreshRepeats } from './refresh.ts'
 import type { Remote } from './remote.ts'
 import { supabaseRemote } from './remoteSupabase.ts'
 import { supabase } from './supabase.ts'
-import { adopt, exclusive, flush, pull } from './sync.ts'
+import { adopt, clearDevice, exclusive, flush, pull } from './sync.ts'
 import { today } from './today.ts'
 
 export const report = (error: unknown) => console.warn(error instanceof Error ? error.message : 'sync failed')
@@ -105,4 +105,21 @@ export async function signInWithCode(
   }
   syncAndRefresh().catch(report)
   return 'ok'
+}
+
+/** Sends what is waiting, then clears this device. Unless `anyway`, stops if something can't be sent. */
+export function signOut(anyway = false): Promise<'done' | 'waiting'> {
+  return exclusive(async () => {
+    try {
+      const remote = await connect()
+      if (remote) await flush(remote)
+    } catch (error) {
+      report(error)
+    }
+    if (!anyway && await db.outbox.count()) return 'waiting' as const
+    // Local: other devices stay signed in, and it works without a network.
+    await supabase?.auth.signOut({ scope: 'local' })
+    await clearDevice()
+    return 'done' as const
+  })
 }

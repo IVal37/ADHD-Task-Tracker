@@ -2,7 +2,7 @@
 import { db } from './db.ts'
 import { getLocal, setLocal, type Account } from './local.ts'
 import { Rejected, type Remote, type RemoteRow, type RemoteTable } from './remote.ts'
-import { getSetting } from './settings.ts'
+import { defaults, getSetting } from './settings.ts'
 import { applyDayStart, deviceTimeZone } from './today.ts'
 import type { OutboxRow, RepeatRow, TaskRow } from './types.ts'
 
@@ -135,5 +135,20 @@ export async function adopt(remote: Remote, account: Account): Promise<void> {
       ...inserts('tasks', await db.tasks.toArray()),
       { table: 'profile', row_id: 'me', op: 'update', patch: { timezone: deviceTimeZone(), ...settings } },
     ])
+  })
+}
+
+/**
+ * Signing out: the account's tasks and settings leave this device. What is only about the device
+ * stays: folded sections, whether speech works here, and that first run is over.
+ */
+export async function clearDevice(now: Date = new Date()): Promise<void> {
+  await db.transaction('rw', [db.tasks, db.repeats, db.checkins, db.outbox, db.settings], async () => {
+    await Promise.all([db.tasks.clear(), db.repeats.clear(), db.checkins.clear(), db.outbox.clear()])
+    await db.settings.bulkDelete([
+      'account', 'needs_sign_in', 'pull_cursor', 'pulled_at', 'doing', 'skipped', 'nudge_at', 'rest_on',
+    ])
+    await applyDayStart(defaults.day_start_hour, now)
+    await setLocal('first_run', 'done')
   })
 }

@@ -3,7 +3,8 @@ import { db } from './db.ts'
 import { Rejected, type Remote } from './remote.ts'
 import { getLocal, setLocal } from './local.ts'
 import { getSetting, setSetting } from './settings.ts'
-import { flush, pull } from './sync.ts'
+import { saveCheckin } from './checkins.ts'
+import { clearDevice, flush, pull } from './sync.ts'
 import { addTask, completeTask } from './tasks.ts'
 import { signIn } from './testAccount.ts'
 import { today } from './today.ts'
@@ -136,4 +137,32 @@ test('a pulled day start never turns today back into yesterday', async () => {
   expect(await getSetting('day_start_hour')).toBe(6)
   expect(await today(fiveAm)).toBe('2026-12-08')
   expect(await db.outbox.count()).toBe(0)
+})
+
+test('signing out clears the account from the device and keeps what is about the device', async () => {
+  await add('private')
+  await add('take meds every day')
+  await saveCheckin({ energy: 1, mood: 'low', minutes: 5 }, '2026-12-07')
+  await setSetting('rest_on', '2026-12-07')
+  await setLocal('folded', ['weekly'])
+  await setLocal('speech_failed', true)
+  await setLocal('doing', { task_id: 'x', started_at: now.toISOString(), minutes: 5 })
+
+  await clearDevice(now)
+  for (const table of [db.tasks, db.repeats, db.checkins, db.outbox]) expect(await table.count()).toBe(0)
+  expect(await getLocal('account')).toBeNull()
+  expect(await getLocal('doing')).toBeNull()
+  expect(await getSetting('rest_on')).toBeNull()
+  expect(await getLocal('folded')).toEqual(['weekly'])
+  expect(await getLocal('speech_failed')).toBe(true)
+  expect(await getLocal('first_run')).toBe('done')
+})
+
+test('signing out never turns today back into yesterday', async () => {
+  const twoAm = new Date(2026, 11, 8, 2, 0)
+  await setSetting('day_start_hour', 0)
+  expect(await today(twoAm)).toBe('2026-12-08')
+  await clearDevice(twoAm)
+  expect(await getSetting('day_start_hour')).toBe(4)
+  expect(await today(twoAm)).toBe('2026-12-08')
 })

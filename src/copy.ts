@@ -177,5 +177,10 @@ export const copy = {
     synced: 'Everything is synced.',
     waiting: 'Some changes are waiting to sync.',
     again: 'Sign in again to sync. Your tasks are still here.',
+    signOut: 'Sign out',
+    signOutHint: 'Signing out removes your tasks from this device. They stay in your account.',
+    signOutWaiting: "Some changes haven't synced yet. Signing out now removes them for good.",
+    signOutAnyway: 'Sign out anyway',
+    staySignedIn: 'Stay signed in',
   },
 } as const

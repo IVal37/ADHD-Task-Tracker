@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { copy } from '../copy.ts'
-import { accountState, sendCode, signInWithCode } from '../data/session.ts'
+import { accountState, sendCode, signInWithCode, signOut } from '../data/session.ts'
 import { useLive } from './useLive.ts'
 
 const report = (error: unknown) => console.error(error)
@@ -74,6 +74,38 @@ function SignIn({ email: fixed }: { email?: string }) {
   )
 }
 
+/** If something hasn't synced, says so first, in place. */
+function SignOut() {
+  const [warned, setWarned] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const leave = (anyway: boolean) => {
+    setBusy(true)
+    signOut(anyway)
+      .then(result => setWarned(result === 'waiting'))
+      .catch(report)
+      .finally(() => setBusy(false))
+  }
+  return (
+    <div className="stack">
+      <p className={warned ? undefined : 'quiet small'} role="status">
+        {warned ? words.signOutWaiting : words.signOutHint}
+      </p>
+      <p className="between">
+        {warned ? (
+          <>
+            <button type="button" className="plain" onClick={() => setWarned(false)}>{words.staySignedIn}</button>
+            <button type="button" className="link" disabled={busy} onClick={() => leave(true)}>
+              {words.signOutAnyway}
+            </button>
+          </>
+        ) : (
+          <button type="button" className="plain" disabled={busy} onClick={() => leave(false)}>{words.signOut}</button>
+        )}
+      </p>
+    </div>
+  )
+}
+
 export function Account() {
   const state = useLive(accountState)
   if (!state) return null
@@ -97,6 +129,7 @@ export function Account() {
           ) : (
             <p className="quiet small">{waiting ? words.waiting : words.synced}</p>
           )}
+          <SignOut />
         </>
       )}
     </section>
