@@ -202,4 +202,4 @@ button:disabled { cursor: default; }
 .rule-row { display: flex; flex-direction: column; justify-content: center; width: 100%; padding: var(--space-1) 0; overflow-wrap: anywhere; }
 .deleted { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: var(--target); }
 .stack .field { flex: none; width: 100%; }
-.screen-body.editor .field { background: var(--band); }
+.settings .field { background: var(--band); }

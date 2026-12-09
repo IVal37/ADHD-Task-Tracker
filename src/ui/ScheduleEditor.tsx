@@ -84,7 +84,7 @@ export function ScheduleEditor({ rule, first, today, onChange }: Props) {
         <label className="stack">
           <span className="quiet small">{copy.repeats.everyDays}</span>
           <input
-            key={rule.interval_days} className="field" type="number" inputMode="numeric" min={2} max={365}
+            className="field" type="number" inputMode="numeric" min={2} max={365}
             defaultValue={rule.interval_days!} enterKeyHint="done"
             onBlur={event => saveInterval(event.target)}
             onKeyDown={event => { if (event.key === 'Enter') saveInterval(event.currentTarget) }}

@@ -20,20 +20,22 @@ export function Settings() {
       <header className="screen-head">
         <a className="link quiet small" href="#/list">{copy.back}</a>
       </header>
-      <div className="screen-body editor">
-        <h1 className="heading">{copy.settings}</h1>
-        {hour !== undefined && (
-          <div className="stack">
-            <label className="stack">
-              <span>{copy.settingsScreen.dayStart}</span>
-              <select className="field" value={hour} onChange={event => change(Number(event.target.value))}>
-                {HOURS.map(h => <option key={h} value={h}>{copy.settingsScreen.hour(h)}</option>)}
-              </select>
-            </label>
-            <p className="quiet small">{copy.settingsScreen.dayStartHint}</p>
-          </div>
-        )}
-        <p className="quiet small" role="status">{saved && copy.settingsScreen.saved}</p>
+      <div className="screen-body">
+        <div className="editor settings">
+          <h1 className="heading">{copy.settings}</h1>
+          {hour !== undefined && (
+            <div className="stack">
+              <label className="stack">
+                <span>{copy.settingsScreen.dayStart}</span>
+                <select className="field" value={hour} onChange={event => change(Number(event.target.value))}>
+                  {HOURS.map(h => <option key={h} value={h}>{copy.settingsScreen.hour(h)}</option>)}
+                </select>
+              </label>
+              <p className="quiet small">{copy.settingsScreen.dayStartHint}</p>
+            </div>
+          )}
+          <p className="quiet small" role="status">{saved && copy.settingsScreen.saved}</p>
+        </div>
       </div>
     </main>
   )
