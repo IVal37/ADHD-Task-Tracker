@@ -207,6 +207,8 @@ Shown only on a device with no tasks and no repeats. A reload resumes the step i
 3. "Want any of these to come back by themselves?" Take meds, Dishes, Trash, Laundry, Pay bills. Nothing preselected. **Add these** or **Skip**. Each shows its rule, anchored to today as in 3.1: meds and dishes daily, trash and laundry weekly, bills monthly.
 4. Land on Now. No tour, no account.
 
+From Phase 7, step 2 also has a **Sign in** link, for someone who already has an account. It is not lit, and a build without sync leaves it out. Signing in to an account that holds tasks or repeats ends first run and lands on Now. A new account carries on with step 2.
+
 ### 3.7 Settings
 
 Account and sync, day start time, daily nudge, theme (system, day, dusk), lower contrast for the lit area, export everything as JSON, delete account. Nothing in Settings is lit. Daily nudge arrives in Phase 6; theme and lower contrast in Phase 7.
@@ -242,7 +244,7 @@ Account and sync, day start time, daily nudge, theme (system, day, dusk), lower 
 - Optional until the user wants sync or cloud voice. Before that, everything is on the device. A build without `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` has no account section.
 - Use a 6-digit emailed code (`signInWithOtp`, then `verifyOtp`), not a magic link. A link opens in Safari, which leaves the installed app signed out.
 - The code only appears if the email templates include `{{ .Token }}`. Edit both the Magic Link and Confirm Signup templates. New free projects can't edit templates on Supabase's built-in email [9], so set up custom SMTP first.
-- On first sign-in, upload everything on the device. Update the profile's time zone from the browser. If the account already holds tasks or repeats, its day start and rest day win; a new account takes the device's.
+- On first sign-in, upload everything on the device. Update the profile's time zone from the browser (from Phase 6, kept current after that too). If the account already holds tasks or repeats, its day start and rest day win; a new account takes the device's.
 - The project sets the code's length (6 by default, up to 10), so the field accepts 6 to 10 digits.
 - The device remembers which account it syncs with, separately from the session. Writes are queued from the first moment of an open. If a session ends and can't be renewed, local data stays and Settings asks to sign in again, to the same address only.
 - Signing out uses the `local` scope, so other devices stay signed in.
@@ -258,7 +260,7 @@ Account and sync, day start time, daily nudge, theme (system, day, dusk), lower 
 - A pulled day start is applied the same way as one changed on this device (3.4), so today never moves back.
 - The last change to reach the server wins, per field. That is enough for one person with two devices.
 - On sign-out, flush, then clear local data. If unsynced changes remain, say so first.
-- Known limits: if two devices change the same repeat's schedule while both are offline, both copies stay until the older one expires. The same starter repeat ticked in first run on two devices appears twice after they sync.
+- Known limits: if two devices change the same repeat's schedule while both are offline, both copies stay until the older one expires. The same starter repeat ticked in first run on two devices appears twice after they sync; from Phase 7, signing in from first run (3.6) avoids this for someone returning.
 
 **Database:** the files in `supabase/migrations/`, applied with `npm run db:push`. Deletes are soft (`deleted_at`). A weekly cron job removes tasks deleted more than 30 days ago.
 
@@ -355,11 +357,13 @@ Done when: open to Start takes 4 taps or fewer with a check-in and 2 without; on
 Done when: `db:test` proves one user can't read or change another's rows, upgrade their own plan or reset usage; two browsers converge after both edit offline; deleting the account leaves no rows.
 
 **Phase 6: cloud voice and nudges.** `transcribe`, the voice fallback, web push, `send-nudges`.
-Done when: voice works from an installed iPhone app and an Android phone; the cap returns a clear message; a nudge arrives once, at the right local time, on both.
+Keep the profile's time zone current. Phase 5 only saves it at first sign-in, so after travel a nudge would come at the wrong hour. When a signed-in device opens and its time zone differs from the profile's, send the new one. With two devices in different zones, the one opened last wins.
+Done when: voice works from an installed iPhone app and an Android phone; the cap returns a clear message; a nudge arrives once, at the right local time, on both; after a device changes time zone, its next open updates the profile.
 
 **Phase 7: beta ready.** Theme and lower contrast from 3.7, accessibility pass, error and empty states, update prompt for new versions, a one-page site at `/about`, privacy page, feedback link, and beta counts.
+**Sign in** from first run (3.6). Today a returning user on a new device has to finish first run before reaching Settings, and any starter repeats ticked on the way appear twice.
 Beta counts: a `count` Edge Function adds one to a (random install id, day, event) row in a new `beta_counts` table that clients can't read. The only events are opened, added, checked in, started, done and avoid mode used. The install id is never linked to an account. Settings has an off switch.
-Done when: no axe violations; VoiceOver can add, start and finish a task; a first-time user gets to their first Done without help.
+Done when: no axe violations; VoiceOver can add, start and finish a task; a first-time user gets to their first Done without help; a returning user signs in from first run and lands on Now with their tasks and no repeat doubled.
 
 **Stop here.** Run the beta in LAUNCH.md. Build Phase 8 only if the numbers say so.
 
