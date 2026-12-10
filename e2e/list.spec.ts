@@ -10,7 +10,7 @@ const title = (page: Page, name: string) => page.getByRole('button', { name, exa
 const undo = (page: Page) => page.getByRole('button', { name: 'Undo' })
 const row = async (page: Page, name: string) => (await idb(page, 'tasks')).find(t => t.title === name && !t.deleted_at)!
 const choice = (page: Page, group: string, name: string) =>
-  page.getByRole('group', { name: group }).getByRole('button', { name, exact: true })
+  page.getByRole('group', { name: group, exact: true }).getByRole('button', { name, exact: true })
 
 test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-07T09:00:00-08:00') })
