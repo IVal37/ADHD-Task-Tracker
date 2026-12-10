@@ -30,7 +30,7 @@ test('keyboard only: add, Start and Done, with focus landing where the next step
   await press(page, door(page).getByRole('button', { name: 'Start' }))
   await expect(page).toHaveURL(/#\/doing$/)
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
-  expect(await page.title()).toBe('Doing · Sidedoor')
+  await expect(page).toHaveTitle('Doing · Sidedoor')
 
   await press(page, button(page, 'Done'))
   await expect(page).toHaveURL(/#\/now$/)
@@ -42,10 +42,10 @@ test('keyboard only: add, Start and Done, with focus landing where the next step
 
 test('moving between screens puts focus on the new screen and names it in the title', async ({ page }) => {
   await open(page, '#/now')
-  expect(await page.title()).toBe('Now · Sidedoor')
+  await expect(page).toHaveTitle('Now · Sidedoor')
   await press(page, page.getByRole('link', { name: 'List' }))
   await expect(page.getByRole('heading', { level: 1, name: 'List' })).toBeFocused()
-  expect(await page.title()).toBe('List · Sidedoor')
+  await expect(page).toHaveTitle('List · Sidedoor')
   await press(page, page.getByRole('link', { name: 'Settings' }))
   await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeFocused()
   await press(page, page.getByRole('link', { name: 'Back', exact: true }))
