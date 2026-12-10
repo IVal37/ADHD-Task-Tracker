@@ -209,3 +209,26 @@ test('cron calls the function with the secret from Vault, and only once both are
   expect(await rows(`select url, headers ->> 'x-nudge-secret' as secret from net.calls`))
     .toEqual([{ url: 'https://p.test/functions/v1/send-nudges', secret: 's3cret' }])
 })
+
+test('beta counts: only the server adds to them, and no one else can read them', async () => {
+  const I = '30000000-0000-4000-8000-000000000001'
+  for (const role of ['authenticated', 'anon']) {
+    await as(role === 'anon' ? '' : A, role)
+    await denied('select * from beta_counts')
+    await denied(`insert into beta_counts values ('${I}', current_date, 'opened', 1)`)
+    await denied(`select add_count('${I}', current_date, 'opened', 1)`)
+  }
+  await as('', 'service_role')
+  const add = async (day: string, event: string, n: number) =>
+    (await rows(`select add_count('${I}', ${day}, '${event}', ${n}) as ok`))[0]!.ok
+  expect(await add('current_date', 'opened', 2)).toBe(true)
+  expect(await add('current_date', 'opened', 3)).toBe(true)
+  expect(await add(`current_date - 30`, 'done', 1)).toBe(true)
+  expect(await add(`current_date - 31`, 'done', 1)).toBe(false)
+  expect(await add(`current_date + 3`, 'done', 1)).toBe(false)
+  expect(await add('current_date', 'done', 0)).toBe(false)
+  expect(await add('current_date', 'done', 501)).toBe(false)
+  await denied(`select add_count('${I}', current_date, 'mood', 1)`)
+  expect(await rows(`select event, n from beta_counts where day = current_date order by event`))
+    .toEqual([{ event: 'opened', n: 5 }])
+})
