@@ -122,7 +122,7 @@ export async function pull(remote: Remote, now: Date = new Date()): Promise<void
  * The first sign-in on this device: everything here is queued for upload, repeats before their copies.
  * An account that already holds tasks keeps its own settings; a new one takes this device's.
  */
-export async function adopt(remote: Remote, account: Account): Promise<void> {
+export async function adopt(remote: Remote, account: Account): Promise<{ isNew: boolean }> {
   const [theirRepeats, theirTasks] = await Promise.all([remote.rows('repeats', null), remote.rows('tasks', null)])
   const isNew = !theirRepeats.length && !theirTasks.length
 
@@ -141,6 +141,7 @@ export async function adopt(remote: Remote, account: Account): Promise<void> {
       { table: 'profile', row_id: 'me', op: 'update', patch: { timezone: deviceTimeZone(), ...settings } },
     ])
   })
+  return { isNew }
 }
 
 /**

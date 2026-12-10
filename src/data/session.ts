@@ -86,9 +86,13 @@ export async function sendCode(email: string): Promise<'sent' | 'wait' | 'unreac
   return error.status === 429 ? 'wait' : 'unreachable'
 }
 
-export async function signInWithCode(
-  email: string, token: string,
-): Promise<'ok' | 'wrong' | 'other-account' | 'unreachable'> {
+/**
+ * `'new'` is an account that held no tasks or repeats before this device joined it. First run
+ * carries on for one; an account with tasks ends it.
+ */
+export type SignInResult = 'ok' | 'new' | 'wrong' | 'other-account' | 'unreachable'
+
+export async function signInWithCode(email: string, token: string): Promise<SignInResult> {
   const client = await supabase()
   const { data, error } = await client.auth.verifyOtp({ email, token, type: 'email' })
   if (error) return isOffline(error) ? 'unreachable' : 'wrong'
@@ -99,16 +103,17 @@ export async function signInWithCode(
     await leave()
     return 'other-account'
   }
+  let isNew = false
   try {
     if (account) await setLocal('needs_sign_in', false)
-    else await exclusive(() => adopt(supabaseRemote(client, userId), { user_id: userId, email }))
+    else ({ isNew } = await exclusive(() => adopt(supabaseRemote(client, userId), { user_id: userId, email })))
   } catch (failed) {
     report(failed)
     await leave()
     return 'unreachable'
   }
   syncAndRefresh().catch(report)
-  return 'ok'
+  return isNew ? 'new' : 'ok'
 }
 
 /** Sends what is waiting, then clears this device. Unless `anyway`, stops if something can't be sent. */

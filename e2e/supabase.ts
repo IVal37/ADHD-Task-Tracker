@@ -41,6 +41,8 @@ export async function fakeSupabase(page: Page) {
     transcript: { status: 200, json: { text: 'Call the dentist.' } as object },
     /** The clips it was sent. */
     clips: [] as { type: string; size: number }[],
+    /** Rows the account already holds, as another device left them. */
+    rows: { tasks: [] as object[], repeats: [] as object[] },
   }
   await page.route('http://supabase.test/**', async route => {
     const request = route.request()
@@ -75,6 +77,11 @@ export async function fakeSupabase(page: Page) {
     if (pathname === '/rest/v1/profiles' && method === 'PATCH') Object.assign(server.profile, body)
     if (method !== 'GET') return reply(method === 'POST' ? 201 : 204)
     if (pathname === '/rest/v1/profiles') return reply(200, server.profile)
+    const table = pathname.replace('/rest/v1/', '')
+    // One page holds them all, so a request for the page after it gets nothing.
+    if ((table === 'tasks' || table === 'repeats') && !new URL(request.url()).searchParams.has('id')) {
+      return reply(200, server.rows[table])
+    }
     return reply(200, [])
   })
   return server

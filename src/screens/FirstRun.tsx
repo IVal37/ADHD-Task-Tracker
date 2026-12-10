@@ -1,11 +1,14 @@
 import { useRef, useState } from 'react'
 import { copy } from '../copy.ts'
 import type { FirstRunStep } from '../data/local.ts'
+import { accountState, canSync, report, syncAndRefresh } from '../data/session.ts'
 import { createRepeat } from '../data/tasks.ts'
 import { anchoredRule } from '../lib/capture.ts'
+import { SignIn } from '../ui/Account.tsx'
 import { Capture } from '../ui/Capture.tsx'
 import { ruleText } from '../ui/format.ts'
 import { Check } from '../ui/icons.tsx'
+import { useLive } from '../ui/useLive.ts'
 
 const STARTERS = [
   ['meds', 'daily'], ['dishes', 'daily'], ['trash', 'weekly'], ['laundry', 'weekly'], ['bills', 'monthly'],
@@ -29,16 +32,50 @@ export function FirstRun({ step, today, onStep }: Props) {
       </main>
     )
   }
-  if (step === 'thought') {
+  if (step === 'thought') return <Thought onStep={onStep} />
+  return <Starters today={today} onDone={() => onStep('done')} />
+}
+
+/** Step 2, with a way in for someone who already has an account. */
+function Thought({ onStep }: { onStep: (next: FirstRunStep) => void }) {
+  const [mode, setMode] = useState<'thought' | 'sign-in' | 'bringing-in'>('thought')
+  const state = useLive(accountState)
+
+  const signedIn = (result: 'ok' | 'new') => {
+    // A new account has nothing to bring in, so first run carries on here.
+    if (result === 'new') return setMode('thought')
+    setMode('bringing-in')
+    // Lands on Now even if this sync fails: the next one fills it in.
+    syncAndRefresh().catch(report).finally(() => onStep('done'))
+  }
+
+  if (mode !== 'thought') {
     return (
       <main className="screen first">
-        <h1 className="task-name">{copy.firstRun.thought}</h1>
-        <Capture onSaved={() => onStep('repeats')} />
-        <button type="button" className="link" onClick={() => onStep('repeats')}>{copy.firstRun.skip}</button>
+        <h1 className="task-name">{copy.firstRun.signInTitle}</h1>
+        {mode === 'sign-in' ? (
+          <>
+            <div className="stack account"><SignIn onSignedIn={signedIn} /></div>
+            <button type="button" className="link" onClick={() => setMode('thought')}>{copy.back}</button>
+          </>
+        ) : (
+          <p role="status">{copy.firstRun.bringingIn}</p>
+        )}
       </main>
     )
   }
-  return <Starters today={today} onDone={() => onStep('done')} />
+  return (
+    <main className="screen first">
+      <h1 className="task-name">{copy.firstRun.thought}</h1>
+      <Capture onSaved={() => onStep('repeats')} />
+      <p className="between">
+        <button type="button" className="link" onClick={() => onStep('repeats')}>{copy.firstRun.skip}</button>
+        {canSync && state && !state.account && (
+          <button type="button" className="link" onClick={() => setMode('sign-in')}>{copy.firstRun.signIn}</button>
+        )}
+      </p>
+    </main>
+  )
 }
 
 function Starters({ today, onDone }: { today: string; onDone: () => void }) {

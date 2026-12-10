@@ -78,15 +78,17 @@ async function device() {
   const settings = await import('../../src/data/settings.ts')
   const { setDayStart } = await import('../../src/data/today.ts')
   const { saveCheckin } = await import('../../src/data/checkins.ts')
+  const { anchoredRule } = await import('../../src/lib/capture.ts')
   await db.open()
   const remote = pgliteRemote(Rejected)
   return {
-    db, ...tasks, ...settings, setDayStart, saveCheckin,
+    db, ...tasks, ...settings, setDayStart, saveCheckin, anchoredRule,
     refresh: (today = day) => refreshRepeats(today),
     signIn: async () => {
-      await sync.adopt(remote, A)
+      const { isNew } = await sync.adopt(remote, A)
       await sync.flush(remote)
       await sync.pull(remote)
+      return isNew
     },
     sync: async () => {
       await sync.flush(remote)
@@ -189,6 +191,24 @@ test('a new account takes the first device as it is, and keeps it when a second 
   expect(await laptop.getSetting('day_start_hour')).toBe(6)
   await phone.sync()
   expect((await phone.all()).tasks.map(t => t.title).sort()).toEqual(['call mom', 'typed before signing in'])
+})
+
+test('someone returning on a new phone signs in before first run adds starters, so nothing doubles', async () => {
+  const phone = await device()
+  // First run on the first phone: one thought, and a starter repeat.
+  await phone.add('call mom')
+  await phone.createRepeat({ ...phone.anchoredRule('daily', day), title: 'Take meds' }, day)
+  expect(await phone.signIn()).toBe(true)
+
+  // The new phone signs in from the first question, before the starters step.
+  const laptop = await device()
+  expect(await laptop.signIn()).toBe(false)
+  await laptop.refresh()
+  await phone.sync()
+
+  expect((await laptop.all()).repeats.map(r => r.title)).toEqual(['Take meds'])
+  expect(await laptop.all()).toEqual(await phone.all())
+  expect(await serverRows('select title from repeats')).toEqual([{ title: 'Take meds' }])
 })
 
 test('a row the server refuses does not hold up the rest', async () => {

@@ -112,6 +112,9 @@ export const copy = {
     starters: { meds: 'Take meds', dishes: 'Dishes', trash: 'Trash', laundry: 'Laundry', bills: 'Pay bills' },
     addThese: 'Add these',
     skip: 'Skip',
+    signIn: 'Sign in',
+    signInTitle: 'Sign in to your account',
+    bringingIn: 'Bringing in your tasks.',
   },
   list: {
     screenName: 'List',
