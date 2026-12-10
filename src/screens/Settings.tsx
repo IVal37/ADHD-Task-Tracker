@@ -4,6 +4,7 @@ import { canSync } from '../data/session.ts'
 import { getSetting } from '../data/settings.ts'
 import { setDayStart } from '../data/today.ts'
 import { Account } from '../ui/Account.tsx'
+import { BetaCounts } from '../ui/BetaCounts.tsx'
 import { DeleteAccount } from '../ui/DeleteAccount.tsx'
 import { ExportData } from '../ui/ExportData.tsx'
 import { LookSettings } from '../ui/LookSettings.tsx'
@@ -44,6 +45,7 @@ export function Settings({ today }: { today: string }) {
           )}
           {canSync && <Nudge />}
           <LookSettings />
+          {canSync && <BetaCounts />}
           <ExportData today={today} />
           {canSync && <DeleteAccount />}
         </div>

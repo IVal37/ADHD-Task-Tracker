@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import { idb, open, repeat, seed } from './idb.ts'
+import { captureField, comeBack } from './helpers.ts'
 import { litCount } from './lit.ts'
+import { fakeSupabase, signIn } from './supabase.ts'
 
 test.use({ timezoneId: 'America/Los_Angeles' })
 
@@ -60,4 +62,38 @@ test('a chosen theme wins over the system, and is there before the first paint',
   await page.getByRole('checkbox', { name: 'Lower contrast' }).check()
   expect(await page.evaluate(() => document.documentElement.dataset.contrast)).toBe('lower')
   expect(await litCount(page)).toBe(0)
+})
+
+test.describe('beta counts', () => {
+  test.use({ serviceWorkers: 'block' })
+
+  test('go up with no user token, even when signed in, and stop when turned off', async ({ page }) => {
+    const server = await fakeSupabase(page)
+    await open(page, '#/settings')
+    await expect.poll(() => server.counts.length).toBeGreaterThan(0)
+    expect(server.counts[0]!.body.counts.map(c => c.event)).toContain('opened')
+
+    await signIn(page)
+    await captureField(page).fill('return shoes')
+    await page.getByRole('button', { name: 'Add', exact: true }).click()
+    const before = server.counts.length
+    await comeBack(page)
+    await expect.poll(() => server.counts.length).toBeGreaterThan(before)
+    const last = server.counts.at(-1)!
+    expect(last.body.counts.map(c => c.event)).toContain('added')
+    for (const sent of server.counts) {
+      expect(sent.headers.authorization).toBeUndefined()
+      expect(sent.body.install_id).toBe(server.counts[0]!.body.install_id)
+    }
+    expect(JSON.stringify(server.counts)).not.toMatch(/return shoes|example\.test/)
+
+    await page.getByRole('checkbox', { name: 'Send beta counts' }).uncheck()
+    await captureField(page).fill('call mom')
+    await page.getByRole('button', { name: 'Add', exact: true }).click()
+    await page.reload()
+    await comeBack(page)
+    await page.waitForTimeout(500)
+    expect(server.counts.length).toBe(before + 1)
+    await expect(page.getByRole('checkbox', { name: 'Send beta counts' })).not.toBeChecked()
+  })
 })

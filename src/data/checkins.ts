@@ -1,6 +1,7 @@
 // Mood and energy never leave the device, so these writes skip commit() and the outbox.
 import { isCurrent } from '../lib/checkin.ts'
 import type { CheckIn } from '../lib/suggest.ts'
+import { countEvent } from './counts.ts'
 import { db } from './db.ts'
 import type { CheckinRow } from './types.ts'
 
@@ -8,6 +9,8 @@ export async function saveCheckin(answers: CheckIn, today: string, now: Date = n
   await db.checkins.put({
     ...answers, passed: [], avoid_since: null, offered: false, id: 'current', at: now.toISOString(), day: today,
   })
+  // Only that a check-in happened. The answers stay here (CLAUDE.md rule 4).
+  countEvent('checked_in')
 }
 
 /** "Start again": the three questions come back, and passes and avoid mode go with the old answers. */
@@ -17,6 +20,7 @@ export async function clearCheckin(): Promise<void> {
 
 export async function startAvoiding(taskId: string, now: Date = new Date()): Promise<void> {
   await db.checkins.update('current', { avoiding: taskId, avoid_since: now.toISOString(), offered: false })
+  countEvent('avoided')
 }
 
 export async function stopAvoiding(): Promise<void> {

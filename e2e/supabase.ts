@@ -41,6 +41,8 @@ export async function fakeSupabase(page: Page) {
     transcript: { status: 200, json: { text: 'Call the dentist.' } as object },
     /** The clips it was sent. */
     clips: [] as { type: string; size: number }[],
+    /** Beta counts received, with the headers they came with. */
+    counts: [] as { headers: Record<string, string>; body: { install_id: string; counts: { event: string; n: number }[] } }[],
     /** Rows the account already holds, as another device left them. */
     rows: { tasks: [] as object[], repeats: [] as object[] },
   }
@@ -55,6 +57,11 @@ export async function fakeSupabase(page: Page) {
     if (pathname === '/functions/v1/transcribe') {
       server.clips.push({ type: request.headers()['content-type'], size: request.postDataBuffer()?.length ?? 0 })
       return reply(server.transcript.status, server.transcript.json)
+    }
+
+    if (pathname === '/functions/v1/count') {
+      server.counts.push({ headers: request.headers(), body: request.postDataJSON() })
+      return reply(204)
     }
 
     const body = request.postDataJSON() as { token?: string; endpoint?: string } | null

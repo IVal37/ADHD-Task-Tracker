@@ -32,11 +32,16 @@ type Local = {
   /** Theme and lower contrast belong to the device. Sign-out keeps them. */
   theme: Theme
   lower_contrast: boolean
+  /** Beta counts. A random id that is never tied to an account, so sign-out keeps it. */
+  install_id: string | null
+  counts_off: boolean
+  /** Counts not yet sent, by `day|event`. */
+  count_queue: Record<string, number>
 }
 const defaults: Local = {
   folded: [], speech_failed: false, held_day_start: null, doing: null, skipped: null, first_run: null,
   account: null, needs_sign_in: false, pull_cursor: null, pulled_at: null,
-  theme: 'system', lower_contrast: false,
+  theme: 'system', lower_contrast: false, install_id: null, counts_off: false, count_queue: {},
 }
 
 export async function getLocal<K extends keyof Local>(key: K): Promise<Local[K]> {

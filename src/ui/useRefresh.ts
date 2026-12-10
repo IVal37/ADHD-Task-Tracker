@@ -1,5 +1,6 @@
 import { liveQuery } from 'dexie'
 import { useEffect, useState } from 'react'
+import { countEvent, flushCounts } from '../data/counts.ts'
 import { refreshRepeats } from '../data/refresh.ts'
 import { flushAfterWrites, report as reportSync, syncNow } from '../data/session.ts'
 import { getSetting } from '../data/settings.ts'
@@ -31,9 +32,13 @@ export function useRefresh(): string {
       await Promise.race([synced, new Promise(done => window.setTimeout(done, PATIENCE))])
       late = true
       await refresh()
+      flushCounts().catch(reportSync)
     }
-    const onReturn = () => {
-      if (document.visibilityState === 'visible') run().catch(report)
+    const onReturn = (event: Event) => {
+      if (document.visibilityState !== 'visible') return
+      // Focus follows a return too, so only the page coming into view counts as one.
+      if (event.type === 'visibilitychange') countEvent('opened')
+      run().catch(report)
     }
     // Checking once a minute also covers a clock change and a phone that slept through 4 am.
     const timer = window.setInterval(() => {
@@ -45,6 +50,7 @@ export function useRefresh(): string {
     const setting = liveQuery(() => getSetting('day_start_hour')).subscribe({
       next: () => {
         const start = opening ? run : refresh
+        if (opening) countEvent('opened')
         opening = false
         start().catch(report)
       },

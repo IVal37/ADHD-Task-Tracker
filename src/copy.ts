@@ -186,6 +186,12 @@ export const copy = {
     // Generic on purpose: lock screens are public.
     text: 'Two small things are ready when you are.',
   },
+  counts: {
+    heading: 'Beta counts',
+    label: 'Send beta counts',
+    hint: 'How many times a day the app is opened, a check-in is done, avoid mode is used, and tasks are added, started and finished. Never what a task says, your check-in answers or who you are.',
+    privacy: 'What is counted',
+  },
   exportData: {
     button: 'Export everything',
     hint: 'A file of your tasks, repeats and settings, in JSON.',

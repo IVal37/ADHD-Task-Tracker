@@ -1,6 +1,7 @@
 import { v4 as uuidv4 } from 'uuid'
 import { anchoredRule, parseCapture, type Kind, type RepeatDraft } from '../lib/capture.ts'
 import { addDays, firstOccurrence } from '../lib/repeats.ts'
+import { countEvent } from './counts.ts'
 import { db } from './db.ts'
 import { refreshRepeats } from './refresh.ts'
 import { deleteRepeat } from './repeats.ts'
@@ -20,8 +21,11 @@ export async function addTask(text: string, today: string, now: Date = new Date(
   const { title: parsed, due_on, repeat } = parseCapture(text, today)
   const title = parsed.slice(0, TEXT_LIMIT)
   if (!title) return null
-  if (repeat) return { title, taskId: null, repeatId: await createRepeat({ ...repeat, title }, today, now) }
-  return { title, taskId: await createTask({ title, due_on }, now), repeatId: null }
+  const saved = repeat
+    ? { title, taskId: null, repeatId: await createRepeat({ ...repeat, title }, today, now) }
+    : { title, taskId: await createTask({ title, due_on }, now), repeatId: null }
+  countEvent('added')
+  return saved
 }
 
 async function createTask(fields: Pick<TaskRow, 'title'> & Partial<TaskRow>, now: Date): Promise<string> {
@@ -52,8 +56,11 @@ export async function createRepeat(
 const changeTask = (id: string, fields: Partial<TaskRow>, now: Date) =>
   commit([db.tasks], log => change(db.tasks, 'tasks', id, fields, log, now))
 
-export const completeTask = (id: string, now: Date = new Date()) =>
-  changeTask(id, { status: 'done', done_at: now.toISOString() }, now)
+/** From Doing or from List. Unticking doesn't take the count back. */
+export async function completeTask(id: string, now: Date = new Date()): Promise<void> {
+  await changeTask(id, { status: 'done', done_at: now.toISOString() }, now)
+  countEvent('done')
+}
 
 /** Undoes Done and Not needed. */
 export const reopenTask = (id: string, now: Date = new Date()) =>
