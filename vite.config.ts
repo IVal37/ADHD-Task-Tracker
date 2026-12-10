@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -17,6 +18,7 @@ const fillHtml = (): Plugin => ({
       html
         .replaceAll('%APP_NAME%', copy.appName)
         .replaceAll('%APP_DESCRIPTION%', copy.appDescription)
+        .replaceAll('%FEEDBACK_EMAIL%', copy.feedbackEmail)
         .replaceAll('%GROUND_DAY%', tokens.groundDay)
         .replaceAll('%GROUND_DUSK%', tokens.groundDusk)
         .replace('%LOOK_SCRIPT%', () => lookScript()),
@@ -33,6 +35,16 @@ const pushScript = (): Plugin => ({
 
 export default defineConfig({
   base,
+  // The app, and two static pages beside it.
+  build: {
+    rollupOptions: {
+      input: {
+        app: fileURLToPath(new URL('index.html', import.meta.url)),
+        about: fileURLToPath(new URL('about/index.html', import.meta.url)),
+        privacy: fileURLToPath(new URL('privacy/index.html', import.meta.url)),
+      },
+    },
+  },
   plugins: [
     react(),
     fillHtml(),
@@ -61,6 +73,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,woff2,svg,png,webmanifest}'],
         // Adds the nudge's push handling to the generated worker.
         importScripts: ['push-sw.js'],
+        // These are pages of their own, not the app.
+        navigateFallbackDenylist: [/\/about\/?$/, /\/privacy\/?$/],
       },
     }),
   ],

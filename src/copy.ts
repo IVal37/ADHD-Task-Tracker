@@ -4,9 +4,12 @@ const ordinal = (n: number) =>
   `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
 
 const appName = 'Sidedoor'
+/** Where Send feedback goes, here and on /about and /privacy. A placeholder until the beta has its own address. */
+const feedbackEmail = 'feedback@example.com'
 
 export const copy = {
   appName,
+  feedbackEmail,
   appDescription: 'A task list that gets you from stuck to doing something useful.',
   locale: 'en-US',
 
@@ -199,6 +202,12 @@ export const copy = {
     crashTitle: "Something didn't load",
     crashHow: 'Your tasks are still on this device. Reload to try again.',
     reload: 'Reload',
+  },
+  aboutLinks: {
+    heading: 'About',
+    about: `About ${appName}`,
+    privacy: 'Privacy',
+    feedback: 'Send feedback',
   },
   update: {
     ready: 'A new version is ready.',

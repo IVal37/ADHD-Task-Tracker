@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Privacy · %APP_NAME%</title>
+  <meta name="description" content="What %APP_NAME% keeps, where, and why.">
+  <meta name="theme-color" content="%GROUND_DAY%" media="(prefers-color-scheme: light)" data-scheme="light">
+  <meta name="theme-color" content="%GROUND_DUSK%" media="(prefers-color-scheme: dark)" data-scheme="dark">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <script>%LOOK_SCRIPT%</script>
+  <script type="module" src="/src/pages/page.ts"></script>
+</head>
+<body>
+  <main class="page">
+    <section>
+      <h1>Privacy</h1>
+      <p>Written for the free beta, 10 December 2026. %APP_NAME% is for adults.</p>
+    </section>
+
+    <section>
+      <h2>The short version</h2>
+      <ul>
+        <li>Everything starts on your phone. Apart from the beta counts described below, nothing leaves it unless you sign in.</li>
+        <li>Your check-in answers about energy and mood never leave your phone.</li>
+        <li>There are no ads and no trackers, and nothing is sold.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>What stays on your phone</h2>
+      <p>Your tasks and repeats, until you sign in. Always: your check-in answers, the task you're avoiding, your theme, and which sections you've folded.</p>
+    </section>
+
+    <section>
+      <h2>If you sign in</h2>
+      <p>Signing in is optional, and only needed to sync between devices, for cloud voice and for the daily nudge. Your email address, tasks, repeats, the time your day starts, your nudge time, rest days and time zone are stored so your devices stay in step. They're used for nothing else.</p>
+    </section>
+
+    <section>
+      <h2>Cloud voice</h2>
+      <p>Where your browser's own speech recognition doesn't work, and you're signed in, a short recording is sent to be turned into text. It goes through our server to Groq, which transcribes it. We don't keep the recording or the text. We count how many clips you've used this month, because there's a monthly limit.</p>
+    </section>
+
+    <section>
+      <h2>Daily nudge</h2>
+      <p>If you turn it on, your browser gives us an address to send a notification to. The notification goes through your browser's push service, run by Apple, Google or Mozilla, and holds no text about you or your tasks.</p>
+    </section>
+
+    <section>
+      <h2>Beta counts</h2>
+      <p>To learn whether %APP_NAME% helps, it counts how many times a day the app is opened, a check-in is done, avoid mode is used, and tasks are added, started and finished. Each count goes with a random number made on your phone, never with your account, your task text or your answers. You can turn this off in Settings. The counts are deleted when the beta ends.</p>
+    </section>
+
+    <section>
+      <h2>Who handles your data</h2>
+      <ul>
+        <li>Supabase stores accounts and synced data, and runs our server functions.</li>
+        <li>An email service sends the sign-in code to your address.</li>
+        <li>Groq transcribes cloud voice clips.</li>
+        <li>GitHub Pages serves the app's files, and sees the usual details of any web request, such as your IP address.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Taking it with you, or deleting it</h2>
+      <p>Settings has Export everything, which saves your tasks, repeats and settings as a file, and Delete account, which removes your account and everything in it from our server and from your phone.</p>
+    </section>
+
+    <section>
+      <h2>Questions</h2>
+      <p>Email <a href="mailto:%FEEDBACK_EMAIL%">%FEEDBACK_EMAIL%</a>.</p>
+    </section>
+
+    <footer>
+      <a href="../">Open %APP_NAME%</a>
+      <a href="../about/">About</a>
+    </footer>
+  </main>
+</body>
+</html>

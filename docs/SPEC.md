@@ -245,7 +245,7 @@ Account and sync, day start time, daily nudge, theme (system, day, dusk), lower 
 - Deploy with GitHub Actions on push to `main`: run `check`, build, publish.
 - Read the Vite `base` from an environment variable: `/<repo>/` at first, `/` once the custom domain is on.
 - Pages has no server routing. Use hash routes: `#/now`, `#/list`, `#/repeats`.
-- `/about` and `/privacy` are static pages built from `about/index.html` and `privacy/index.html`, under the same base (`/<repo>/about/` until the domain is on). The service worker must not answer them with the app.
+- `/about` and `/privacy` are static pages built from `about/index.html` and `privacy/index.html`, under the same base (`/<repo>/about/` until the domain is on). The service worker must not answer them with the app. Their prose lives in those files rather than `copy.ts`, so a translation copies the whole page; the app name and feedback address still come from `copy.ts` at build time.
 - **New versions.** A new service worker waits. List, Repeats and Settings then show one quiet line, "A new version is ready.", with **Update**. Never on Now, Doing or first run; never lit. Ignored, the new version arrives when the app is next fully closed.
 - **Connect the custom domain before inviting anyone.** Home-screen installs, local data and push permission are tied to the web address. With the domain in place, changing hosts later is only a DNS change.
 - GitHub does not allow Pages to host commercial software as a service [8]. It is fine for the free beta. Phase 8 moves hosts before charging.

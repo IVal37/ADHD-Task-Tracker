@@ -48,7 +48,7 @@ test('moving between screens puts focus on the new screen and names it in the ti
   expect(await page.title()).toBe('List · Sidedoor')
   await press(page, page.getByRole('link', { name: 'Settings' }))
   await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeFocused()
-  await press(page, page.getByRole('link', { name: 'Back' }))
+  await press(page, page.getByRole('link', { name: 'Back', exact: true }))
   await expect(page.getByRole('heading', { level: 1, name: 'List' })).toBeFocused()
 })
 
