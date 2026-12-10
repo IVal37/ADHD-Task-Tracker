@@ -28,16 +28,31 @@ export function renameRepeat(id: string, name: string, today: string, now: Date 
   })
 }
 
+/**
+ * `next` may be worked out from the rule as stored, inside the write. Two quick taps then both
+ * count: the second starts from the first's result, not from what the screen last showed.
+ * Returning null changes nothing.
+ *
+ * A row can open in the moment before today's copy is made. A `before` with no copy then takes
+ * the copy as it is at this first change. Returns the `before` it used: pass it to the next change.
+ */
 export async function setSchedule(
-  next: Schedule, before: Before, today: string, now: Date = new Date(),
-): Promise<void> {
-  const { starts_on, expires_on } = reschedule(before, next, today)
-  const { freq, weekdays, month_day, interval_days } = next
-  await commit([db.tasks, db.repeats], async log => {
-    await changeRule(before.rule.id, { freq, weekdays, month_day, interval_days, starts_on }, log, now)
-    if (before.copy && expires_on) await changeCopy(before.copy.id, { expires_on }, log, now)
+  next: Schedule | ((stored: Schedule) => Schedule | null), before: Before, today: string, now: Date = new Date(),
+): Promise<Before> {
+  const id = before.rule.id
+  const used = await commit([db.tasks, db.repeats], async log => {
+    const used: Before = before.copy ? before : { ...before, copy: latestCopy(await copiesOf(id), id) }
+    const stored = await db.repeats.get(id)
+    const schedule = typeof next === 'function' ? (stored ? next(stored) : null) : next
+    if (!schedule) return used
+    const { starts_on, expires_on } = reschedule(used, schedule, today)
+    const { freq, weekdays, month_day, interval_days } = schedule
+    await changeRule(id, { freq, weekdays, month_day, interval_days, starts_on }, log, now)
+    if (used.copy && expires_on) await changeCopy(used.copy.id, { expires_on }, log, now)
+    return used
   })
   await refreshRepeats(today, now)
+  return used
 }
 
 export async function pauseRepeat(id: string, today: string, now: Date = new Date()): Promise<void> {
