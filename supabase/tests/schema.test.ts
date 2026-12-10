@@ -173,6 +173,18 @@ test('one unknown time zone does not stop the others', async () => {
   expect(await claim('2026-12-09 14:00Z')).toEqual([C])
 })
 
+test('a device saves its own address again, but cannot take over one filed under someone else', async () => {
+  await people({ [C]: {}, [D]: { devices: 0 } })
+  // What the app's upsert does.
+  const save = (endpoint: string, key: string) => `insert into push_subscriptions (endpoint, p256dh, auth)
+    values ('${endpoint}', '${key}', 's') on conflict (endpoint) do update set p256dh = excluded.p256dh`
+  await as(C)
+  expect(await changed(save(`https://push.test/${C}/0`, 'new'))).toBe(1)
+  await as(D)
+  await denied(save(`https://push.test/${C}/0`, 'stolen'))
+  expect(await rows('select * from push_subscriptions')).toEqual([])
+})
+
 test('only the server can claim nudges or run the call', async () => {
   await people({ [C]: {} })
   for (const role of ['authenticated', 'anon']) {

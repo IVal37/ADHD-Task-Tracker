@@ -46,7 +46,8 @@ function Controls({ at }: { at: string | null }) {
   }, [])
   useEffect(look, [look, at, returns])
 
-  if (reach === undefined) return null
+  // Off needs nothing from the server, so only a set time waits to hear who it reaches.
+  if (at && reach === undefined) return null
   const time = at ?? picked
   const choose = (next: string) => {
     if (at) setSetting('nudge_at', next).catch(report)
