@@ -26,12 +26,24 @@ export async function connect(): Promise<Remote | null> {
 }
 
 let running: Promise<void> | null = null
+let again: Promise<void> | null = null
 
-/** Flush, then pull. Calls made while one is running share it. */
+/**
+ * Flush, then pull. A call made while one is running may bring news that one has already read
+ * past, such as a change on another device, so one more sync follows it. Calls made meanwhile
+ * share that one.
+ */
 export async function syncNow(): Promise<void> {
   // Signed out, there is nothing to wait for, so don't queue behind another tab either.
   if (!await getLocal('account')) return
-  running ??= exclusive(async () => {
+  if (running) {
+    again ??= running.catch(() => {}).then(() => {
+      again = null
+      return syncNow()
+    })
+    return again
+  }
+  running = exclusive(async () => {
     const remote = await connect()
     if (!remote) return
     await flush(remote)
