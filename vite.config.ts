@@ -4,6 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { copy } from './src/copy.ts'
 import { pushWorker } from './src/ui/pushWorker.ts'
 import { tokens } from './scripts/tokens.ts'
+import { lookScript } from './src/ui/look.ts'
 
 // `/<repo>/` on GitHub Pages at first, `/` once the custom domain is on.
 const base = process.env.BASE_PATH || '/'
@@ -17,7 +18,8 @@ const fillHtml = (): Plugin => ({
         .replaceAll('%APP_NAME%', copy.appName)
         .replaceAll('%APP_DESCRIPTION%', copy.appDescription)
         .replaceAll('%GROUND_DAY%', tokens.groundDay)
-        .replaceAll('%GROUND_DUSK%', tokens.groundDusk),
+        .replaceAll('%GROUND_DUSK%', tokens.groundDusk)
+        .replace('%LOOK_SCRIPT%', () => lookScript()),
   },
 })
 

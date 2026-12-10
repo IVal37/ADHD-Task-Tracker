@@ -162,6 +162,10 @@ export const copy = {
     dayStartHint: 'Until then, it still counts as the day before.',
     hour: (h: number) => (h === 0 ? 'Midnight' : h === 12 ? 'Noon' : `${h} am`),
     saved: 'Saved.',
+    theme: 'Theme',
+    themes: { system: 'Same as this device', day: 'Day', dusk: 'Dusk' },
+    lowerContrast: 'Lower contrast',
+    lowerContrastHint: 'Makes the one lit area a softer yellow.',
   },
   nudge: {
     heading: 'Daily nudge',

@@ -6,6 +6,7 @@ import { setDayStart } from '../data/today.ts'
 import { Account } from '../ui/Account.tsx'
 import { DeleteAccount } from '../ui/DeleteAccount.tsx'
 import { ExportData } from '../ui/ExportData.tsx'
+import { LookSettings } from '../ui/LookSettings.tsx'
 import { Nudge } from '../ui/Nudge.tsx'
 import { useLive } from '../ui/useLive.ts'
 
@@ -42,6 +43,7 @@ export function Settings({ today }: { today: string }) {
             </div>
           )}
           {canSync && <Nudge />}
+          <LookSettings />
           <ExportData today={today} />
           {canSync && <DeleteAccount />}
         </div>
