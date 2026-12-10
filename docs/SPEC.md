@@ -274,7 +274,7 @@ Account and sync, day start time, daily nudge, theme (system, day, dusk), lower 
 | Function | Who can call it | Does |
 |---|---|---|
 | `transcribe` | Signed-in user | Rejects over 2 MB or not WebM or MP4, then checks the cap with `take_usage` (the plan is read on the server: 60 a month free, 1,000 on Plus), sends audio to a speech API and returns text. Stores nothing. A clip the speech API fails on still counts: there is no giving one back |
-| `send-nudges` | Cron, with a shared secret | Every 5 minutes, finds users whose local nudge time just passed and who aren't on a rest day, sends web push, sets `last_nudged_on`, deletes dead subscriptions |
+| `send-nudges` | Cron, with a shared secret | Every 5 minutes, claims whoever is due (below), which sets `last_nudged_on`, sends each of their devices an empty web push with `npm:web-push`, and deletes dead subscriptions. Logs only counts |
 | `delete-account` | Signed-in user | Deletes the auth user; everything else cascades |
 | Paid functions | See LAUNCH.md | Phase 8 only |
 
