@@ -21,6 +21,8 @@ export async function fakeSupabase(page: Page) {
     /** Set to true and every request fails, as with no connection. */
     down: false,
     calls: [] as { path: string; body: unknown }[],
+    /** The account's row. Changes sent to it stick, as on the real server. */
+    profile: { day_start_hour: 4, nudge_at: null as string | null, rest_on: null as string | null, timezone: 'Etc/UTC' },
     sent: (path: string) => server.calls.filter(c => c.path === path),
   }
   await page.route('http://supabase.test/**', async route => {
@@ -40,8 +42,9 @@ export async function fakeSupabase(page: Page) {
         : reply(403, { code: 403, error_code: 'otp_expired', msg: 'Token has expired or is invalid' })
     }
     if (pathname === '/auth/v1/logout' || pathname === '/functions/v1/delete-account') return reply(204)
+    if (pathname === '/rest/v1/profiles' && method === 'PATCH') Object.assign(server.profile, body)
     if (method !== 'GET') return reply(method === 'POST' ? 201 : 204)
-    if (pathname === '/rest/v1/profiles') return reply(200, { day_start_hour: 4, nudge_at: null, rest_on: null })
+    if (pathname === '/rest/v1/profiles') return reply(200, server.profile)
     return reply(200, [])
   })
   return server

@@ -71,6 +71,17 @@ test('with no connection, adding and finishing still happen at once, and are sen
   expect(JSON.stringify(server.sent('POST /rest/v1/tasks'))).toContain('buy stamps')
 })
 
+test('after a change of time zone, coming back to the app updates the profile', async ({ page }) => {
+  const server = await start(page)
+  await signIn(page)
+  const here = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone)
+  await expect.poll(() => server.profile.timezone).toBe(here)
+
+  server.profile.timezone = 'Pacific/Chatham' // where it was last opened
+  await comeBack(page)
+  await expect.poll(() => server.profile.timezone).toBe(here)
+})
+
 test('signing out clears the tasks from this device', async ({ page }) => {
   await start(page)
   await signIn(page)

@@ -361,8 +361,8 @@ Done when: open to Start takes 4 taps or fewer with a check-in and 2 without; on
 Done when: `db:test` proves one user can't read or change another's rows, upgrade their own plan or reset usage; two browsers converge after both edit offline; deleting the account leaves no rows.
 
 **Phase 6: cloud voice and nudges.** `transcribe`, the voice fallback, web push, `send-nudges`.
-Keep the profile's time zone current. Phase 5 only saves it at first sign-in, so after travel a nudge would come at the wrong hour. When a signed-in device opens and its time zone differs from the profile's, send the new one. With two devices in different zones, the one opened last wins.
-Done when: voice works from an installed iPhone app and an Android phone; the cap returns a clear message; a nudge arrives once, at the right local time, on both; after a device changes time zone, its next open updates the profile.
+Keep the profile's time zone current. Phase 5 only saves it at first sign-in, so after travel a nudge would come at the wrong hour. Each time a signed-in device syncs (on open, on return and on reconnect), if its time zone differs from the profile's, it sends the new one. Checking only on open would miss an installed app that is resumed rather than reopened. With two devices in different zones, the one that synced last wins.
+Done when: voice works from an installed iPhone app and an Android phone; the cap returns a clear message; a nudge arrives once, at the right local time, on both; after a device changes time zone, its next open or return updates the profile.
 
 **Phase 7: beta ready.** Theme and lower contrast from 3.7, accessibility pass, error and empty states, update prompt for new versions, a one-page site at `/about`, privacy page, feedback link, and beta counts.
 **Sign in** from first run (3.6). Today a returning user on a new device has to finish first run before reaching Settings, and any starter repeats ticked on the way appear twice.

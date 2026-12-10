@@ -5,7 +5,7 @@ import { IDBFactory } from 'fake-indexeddb'
 import { readFileSync, readdirSync } from 'node:fs'
 import { beforeEach, expect, test, vi } from 'vitest'
 import type { Remote, RemoteRow, RemoteTable } from '../../src/data/remote.ts'
-import type { Profile } from '../../src/data/settings.ts'
+import type { RemoteProfile } from '../../src/data/remote.ts'
 
 const A = { user_id: '00000000-0000-4000-8000-00000000000a', email: 'a@example.test' }
 const day = '2026-12-09'
@@ -59,8 +59,8 @@ function pgliteRemote(Rejected: new (code: string) => Error): Remote {
       return found.map(f => f.row)
     },
     async profile() {
-      const [{ row }] = await query<{ row: Profile }>(
-        'select row_to_json(p) as row from (select day_start_hour, nudge_at, rest_on from profiles) p')
+      const [{ row }] = await query<{ row: RemoteProfile }>(
+        'select row_to_json(p) as row from (select day_start_hour, nudge_at, rest_on, timezone from profiles) p')
       return row
     },
   }
@@ -202,6 +202,39 @@ test('a row the server refuses does not hold up the rest', async () => {
   expect(await phone.db.outbox.count()).toBe(0)
   expect(warn).toHaveBeenCalledOnce()
   warn.mockRestore()
+})
+
+const zonesSent = () => sent.filter(patch => 'timezone' in (patch as object)).length
+const zoneOnServer = async () => (await serverRows('select timezone from profiles'))[0].timezone
+
+test('after travel, the next sync sends the new time zone, once', async () => {
+  vi.stubEnv('TZ', 'America/Los_Angeles')
+  const phone = await device()
+  await phone.signIn()
+  await phone.sync()
+  const before = zonesSent()
+
+  vi.stubEnv('TZ', 'Europe/London')
+  await phone.sync()
+  expect(await zoneOnServer()).toBe('Europe/London')
+  await phone.sync()
+  expect(zonesSent()).toBe(before + 1)
+  vi.unstubAllEnvs()
+})
+
+test('with two devices in different zones, the one that synced last wins', async () => {
+  vi.stubEnv('TZ', 'America/Los_Angeles')
+  const phone = await device()
+  await phone.signIn()
+  vi.stubEnv('TZ', 'Asia/Tokyo')
+  const laptop = await device()
+  await laptop.signIn()
+  await laptop.sync()
+  expect(await zoneOnServer()).toBe('Asia/Tokyo')
+  vi.stubEnv('TZ', 'America/Los_Angeles')
+  await phone.sync()
+  expect(await zoneOnServer()).toBe('America/Los_Angeles')
+  vi.unstubAllEnvs()
 })
 
 test('no check-in answer is ever sent', async () => {

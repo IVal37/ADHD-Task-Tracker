@@ -5,6 +5,9 @@ import type { Profile } from './settings.ts'
 export type RemoteTable = 'tasks' | 'repeats'
 export type RemoteRow = Record<string, unknown> & { id: string; updated_at: string }
 
+/** The settings that sync, and the zone the server tells the time by. */
+export type RemoteProfile = Profile & { timezone: string }
+
 export type Remote = {
   /** Rows whose id is already there are left as they are. */
   insert(table: RemoteTable, rows: object[]): Promise<void>
@@ -13,7 +16,7 @@ export type Remote = {
   updateProfile(patch: object): Promise<void>
   /** Every row changed after `since`, or every row. */
   rows(table: RemoteTable, since: string | null): Promise<RemoteRow[]>
-  profile(): Promise<Profile>
+  profile(): Promise<RemoteProfile>
 }
 
 /** The server will never accept this. Anything else is worth trying again. */

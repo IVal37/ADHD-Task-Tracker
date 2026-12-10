@@ -1,6 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { Rejected, type Remote, type RemoteRow } from './remote.ts'
-import type { Profile } from './settings.ts'
+import { Rejected, type Remote, type RemoteProfile, type RemoteRow } from './remote.ts'
 
 // Under the API's limit of 1000 rows a request, so a short page always means the last one.
 const PAGE = 500
@@ -40,8 +39,8 @@ export function supabaseRemote(client: SupabaseClient, userId: string): Remote {
       }
     },
     async profile() {
-      const query = client.from('profiles').select('day_start_hour, nudge_at, rest_on').eq('id', userId).single()
-      return check(await query).data as Profile
+      const query = client.from('profiles').select('day_start_hour, nudge_at, rest_on, timezone').eq('id', userId).single()
+      return check(await query).data as RemoteProfile
     },
   }
 }
