@@ -214,11 +214,16 @@ From Phase 7, step 2 also has a **Sign in** link, for someone who already has an
 Account and sync, day start time, daily nudge, theme (system, day, dusk), lower contrast for the lit area, export everything as JSON, delete account. Nothing in Settings is lit. Daily nudge arrives in Phase 6; theme and lower contrast in Phase 7.
 
 - Signed out, **Account and sync** takes an email (**Send code**), then the code (**Sign in**). Signed in, it shows the address, whether everything is synced, and **Sign out**.
-- **Sign out** removes the account's tasks, repeats, check-ins and synced settings from the device. What is only about the device stays, and the next open is an empty Now, not first run. If something hasn't synced, it says so in place, with **Stay signed in** and **Sign out anyway**.
+- **Sign out** removes the account's tasks, repeats, check-ins and synced settings from the device, and stops nudges to it. What is only about the device stays, and the next open is an empty Now, not first run. If something hasn't synced, it says so in place, with **Stay signed in** and **Sign out anyway**.
 - **Export everything** works signed out. The file holds tasks, repeats and synced settings: no check-ins, nothing deleted.
 - **Delete account** asks first, in the app's one modal. It needs a connection and a live session. Only once the server has deleted the account is the device cleared.
 
-**Daily nudge:** off by default, one a day, at a time the user picks. On iPhone it only works after adding to the home screen [6], so hide the option until then. The text is generic, because lock screens are public: "Two small things are ready when you are."
+**Daily nudge:** off by default, one a day, at a time the user picks, in half hours. On iPhone it only works after adding to the home screen [6], so hide the option until then. The text is generic, because lock screens are public: "Two small things are ready when you are." The push itself carries nothing. Tapping it opens Now, unless a task is under way.
+
+- It needs an account, because the server sends it. Signed out, the section says to sign in.
+- The time belongs to the account, and each device subscribes itself. On a second device the section says "Nudges go to your other device.", with **Send them here too**. If no device is subscribed, it offers **Turn on** instead.
+- The time and **Turn off** apply to the whole account.
+- Turning it on needs a connection. The other changes work offline and sync.
 
 ## 4. Architecture
 
@@ -241,7 +246,7 @@ Account and sync, day start time, daily nudge, theme (system, day, dusk), lower 
 
 **Sign-in**
 
-- Optional until the user wants sync or cloud voice. Before that, everything is on the device. A build without `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` has no account section.
+- Optional until the user wants sync, cloud voice or the daily nudge. Before that, everything is on the device. A build without `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` has no account section, and one without `VITE_VAPID_PUBLIC_KEY` has no nudge setting.
 - Use a 6-digit emailed code (`signInWithOtp`, then `verifyOtp`), not a magic link. A link opens in Safari, which leaves the installed app signed out.
 - The code only appears if the email templates include `{{ .Token }}`. Edit both the Magic Link and Confirm Signup templates. New free projects can't edit templates on Supabase's built-in email [9], so set up custom SMTP first.
 - On first sign-in, upload everything on the device. Update the profile's time zone from the browser (from Phase 6, kept current after that too). If the account already holds tasks or repeats, its day start and rest day win; a new account takes the device's.

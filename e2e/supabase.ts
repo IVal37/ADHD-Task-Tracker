@@ -14,6 +14,7 @@ const session = () => ({
 
 const headers = {
   'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*',
+  'access-control-expose-headers': 'content-range',
 }
 
 /** Signs in from Settings, and waits for the first sync. */
@@ -34,6 +35,8 @@ export async function fakeSupabase(page: Page) {
     /** The account's row. Changes sent to it stick, as on the real server. */
     profile: { day_start_hour: 4, nudge_at: null as string | null, rest_on: null as string | null, timezone: 'Etc/UTC' },
     sent: (path: string) => server.calls.filter(c => c.path === path),
+    /** The push addresses filed under the account. */
+    devices: [] as string[],
     /** What the transcribe function answers. */
     transcript: { status: 200, json: { text: 'Call the dentist.' } as object },
     /** The clips it was sent. */
@@ -52,8 +55,16 @@ export async function fakeSupabase(page: Page) {
       return reply(server.transcript.status, server.transcript.json)
     }
 
-    const body = request.postDataJSON() as { token?: string } | null
+    const body = request.postDataJSON() as { token?: string; endpoint?: string } | null
     server.calls.push({ path: `${method} ${pathname}`, body })
+    if (pathname === '/rest/v1/push_subscriptions') {
+      if (method === 'HEAD') {
+        return route.fulfill({ status: 200, headers: { ...headers, 'content-range': `*/${server.devices.length}` } })
+      }
+      if (method === 'POST') server.devices.push(body!.endpoint!)
+      const gone = new URL(request.url()).searchParams.get('endpoint')?.replace('eq.', '')
+      if (method === 'DELETE') server.devices = server.devices.filter(d => d !== gone)
+    }
     if (pathname === '/auth/v1/otp') return reply(200, {})
     if (pathname === '/auth/v1/verify') {
       return body?.token === goodCode

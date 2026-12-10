@@ -163,6 +163,22 @@ export const copy = {
     hour: (h: number) => (h === 0 ? 'Midnight' : h === 12 ? 'Noon' : `${h} am`),
     saved: 'Saved.',
   },
+  nudge: {
+    heading: 'Daily nudge',
+    why: 'One reminder a day, at the time you pick.',
+    signIn: 'Sign in to get a daily nudge.',
+    when: 'Time',
+    time: (h: number, m: number) =>
+      m === 0 && h % 12 === 0 ? (h === 0 ? 'Midnight' : 'Noon')
+        : `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'am' : 'pm'}`,
+    turnOn: 'Turn on',
+    turnOff: 'Turn off',
+    elsewhere: 'Nudges go to your other device.',
+    hereToo: 'Send them here too',
+    blocked: "Notifications are blocked. Allow them in your device's settings to get a nudge.",
+    // Generic on purpose: lock screens are public.
+    text: 'Two small things are ready when you are.',
+  },
   exportData: {
     button: 'Export everything',
     hint: 'A file of your tasks, repeats and settings, in JSON.',

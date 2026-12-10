@@ -20,7 +20,11 @@ export default defineConfig({
     command: `npm run build && npm run preview -- --port ${port} --strictPort`,
     url: `http://localhost:${port}${base}`,
     // A made-up project: the account tests answer its requests themselves.
-    env: { BASE_PATH: base, VITE_SUPABASE_URL: 'http://supabase.test', VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test' },
+    env: {
+      BASE_PATH: base, VITE_SUPABASE_URL: 'http://supabase.test', VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
+      // Shaped like a push key: 65 bytes. The nudge tests pretend to subscribe with it.
+      VITE_VAPID_PUBLIC_KEY: `B${'A'.repeat(86)}`,
+    },
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

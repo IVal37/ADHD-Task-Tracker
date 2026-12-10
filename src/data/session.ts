@@ -2,6 +2,7 @@
 import { liveQuery } from 'dexie'
 import { db } from './db.ts'
 import { getLocal, setLocal } from './local.ts'
+import { forgetThisDevice } from './push.ts'
 import { refreshRepeats } from './refresh.ts'
 import type { Remote } from './remote.ts'
 import { supabaseRemote } from './remoteSupabase.ts'
@@ -120,6 +121,8 @@ export function signOut(anyway = false): Promise<'done' | 'waiting'> {
       report(error)
     }
     if (!anyway && await db.outbox.count()) return 'waiting' as const
+    // While the session can still say whose subscription it is.
+    await forgetThisDevice().catch(report)
     // Local: other devices stay signed in, and it works without a network.
     if (hasProject) await (await supabase()).auth.signOut({ scope: 'local' })
     await clearDevice()
@@ -136,6 +139,7 @@ export function deleteAccount(): Promise<'done' | 'unreachable'> {
       report(error)
       return 'unreachable' as const
     }
+    await forgetThisDevice().catch(report)
     await client.auth.signOut({ scope: 'local' })
     await clearDevice()
     return 'done' as const
