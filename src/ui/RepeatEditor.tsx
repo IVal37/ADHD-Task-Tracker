@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { copy } from '../copy.ts'
+import { couldntSave } from './saveNote.ts'
 import { pauseRepeat, renameRepeat, resumeRepeat, setSchedule } from '../data/repeats.ts'
 import type { RepeatRow } from '../data/types.ts'
 import { nextOccurrence, type Before, type Schedule } from '../lib/schedule.ts'
 import { longDay } from './format.ts'
 import { ScheduleEditor } from './ScheduleEditor.tsx'
 
-const report = (error: unknown) => console.error(error)
+// A write that didn't go through says so, in the one shared line.
+const report = couldntSave
 
 type Props = { rule: RepeatRow; before: Before; today: string; onDelete: () => void }
 

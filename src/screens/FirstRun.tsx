@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { copy } from '../copy.ts'
+import { couldntSave } from '../ui/saveNote.ts'
 import type { FirstRunStep } from '../data/local.ts'
 import { accountState, canSync, report, syncAndRefresh } from '../data/session.ts'
 import { createRepeat } from '../data/tasks.ts'
@@ -125,7 +126,7 @@ function Starters({ today, onDone }: { today: string; onDone: () => void }) {
             onClick={() => {
               if (adding.current) return
               adding.current = true
-              add().catch((error: unknown) => { adding.current = false; console.error(error) })
+              add().catch((error: unknown) => { adding.current = false; couldntSave(error) })
             }}
           >
             {copy.firstRun.addThese}

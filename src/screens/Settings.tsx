@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { copy } from '../copy.ts'
+import { couldntSave } from '../ui/saveNote.ts'
 import { UpdateLine } from '../ui/UpdateLine.tsx'
 import { canSync } from '../data/session.ts'
 import { getSetting } from '../data/settings.ts'
@@ -20,7 +21,7 @@ export function Settings({ today }: { today: string }) {
   const [saved, setSaved] = useState(false)
 
   const change = (value: number) => {
-    setDayStart(value).then(() => setSaved(true)).catch((error: unknown) => console.error(error))
+    setDayStart(value).then(() => setSaved(true)).catch(couldntSave)
   }
 
   return (

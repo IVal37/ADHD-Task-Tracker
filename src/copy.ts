@@ -192,6 +192,14 @@ export const copy = {
     // Generic on purpose: lock screens are public.
     text: 'Two small things are ready when you are.',
   },
+  errors: {
+    couldntSave: "Couldn't save that. Try again.",
+    storageTitle: `${appName} can't save on this browser right now`,
+    storageHow: 'In a private window, open it in a normal one. Otherwise, check that this site is allowed to store data.',
+    crashTitle: "Something didn't load",
+    crashHow: 'Your tasks are still on this device. Reload to try again.',
+    reload: 'Reload',
+  },
   update: {
     ready: 'A new version is ready.',
     button: 'Update',
@@ -222,6 +230,7 @@ export const copy = {
     signedInAs: (email: string) => `Signed in as ${email}`,
     synced: 'Everything is synced.',
     waiting: 'Some changes are waiting to sync.',
+    offline: "Offline. Changes sync when you're back online.",
     again: 'Sign in again to sync. Your tasks are still here.',
     signOut: 'Sign out',
     signOutHint: 'Signing out removes your tasks from this device. They stay in your account.',

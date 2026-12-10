@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { copy } from '../copy.ts'
+import { couldntSave } from '../ui/saveNote.ts'
 import { UpdateLine } from '../ui/UpdateLine.tsx'
 import { loadList } from '../data/list.ts'
 import { deleteRepeat, restoreRepeat } from '../data/repeats.ts'
@@ -11,7 +12,8 @@ import { RepeatItem } from '../ui/RepeatItem.tsx'
 import { SettingsLink } from '../ui/SettingsLink.tsx'
 import { useLive } from '../ui/useLive.ts'
 
-const report = (error: unknown) => console.error(error)
+// A write that didn't go through says so, in the one shared line.
+const report = couldntSave
 
 export function Repeats({ today }: { today: string }) {
   const data = useLive(loadList)

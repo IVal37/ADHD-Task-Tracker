@@ -340,3 +340,10 @@ button:disabled { cursor: default; }
 /* A new version is waiting. Quiet, never lit. Takes no space until then. */
 .update-line > p { padding: 0 var(--edge-gap) var(--space-2); }
 .settings .update-line > p { padding: 0; }
+
+/* The one shared line for a save that didn't go through. Empty, it takes no space. */
+.save-note { padding: 0 var(--edge-gap); }
+.save-note:not(:empty) { padding-block: var(--space-2); }
+
+/* A screen in place of the app: storage blocked, or a screen that broke. */
+.screen.problem { display: flex; flex-direction: column; justify-content: flex-end; gap: var(--space-3); padding: var(--space-5) var(--edge-gap) calc(var(--space-5) + env(safe-area-inset-bottom)); }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { copy } from '../copy.ts'
+import { couldntSave } from '../ui/saveNote.ts'
 import { UpdateLine } from '../ui/UpdateLine.tsx'
 import { loadList } from '../data/list.ts'
 import { setLocal } from '../data/local.ts'
@@ -13,7 +14,8 @@ import { RowEditor } from '../ui/RowEditor.tsx'
 import { TaskRow, type Leaving } from '../ui/TaskRow.tsx'
 import { useLive } from '../ui/useLive.ts'
 
-const report = (error: unknown) => console.error(error)
+// A write that didn't go through says so, in the one shared line.
+const report = couldntSave
 const toggled = <T,>(list: readonly T[], item: T) =>
   list.includes(item) ? list.filter(x => x !== item) : [...list, item]
 

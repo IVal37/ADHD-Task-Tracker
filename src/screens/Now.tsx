@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { copy } from '../copy.ts'
+import { couldntSave } from '../ui/saveNote.ts'
 import { clearCheckin, markOffered, resumeAvoiding, startAvoiding, stopAvoiding } from '../data/checkins.ts'
 import { loadNow, passOver, setRestDay, startDoing, takeStopped } from '../data/now.ts'
 import { editTask, notToday, undoNotToday } from '../data/tasks.ts'
@@ -19,7 +20,8 @@ import { useReturns } from '../ui/useReturns.ts'
 
 const UNDO_MS = 4000
 const EXTRA_MINUTES = 2 // the avoid offer
-const report = (error: unknown) => console.error(error)
+// A write that didn't go through says so, in the one shared line.
+const report = couldntSave
 
 type Task = { id: string; title: string; minutes: number | null; effort: number | null; first_step: string | null }
 type PutOff = { title: string; undo: () => Promise<unknown> }

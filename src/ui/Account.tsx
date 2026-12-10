@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { copy } from '../copy.ts'
 import { accountState, sendCode, signInWithCode, signOut } from '../data/session.ts'
 import { useLive } from './useLive.ts'
+import { useOnline } from './useOnline.ts'
 
 const report = (error: unknown) => console.error(error)
 const words = copy.account
@@ -117,6 +118,7 @@ function SignOut() {
 
 export function Account() {
   const state = useLive(accountState)
+  const online = useOnline()
   if (!state) return null
   const { account, needsSignIn, waiting } = state
   return (
@@ -136,7 +138,7 @@ export function Account() {
               <SignIn email={account.email} />
             </>
           ) : (
-            <p className="quiet small">{waiting ? words.waiting : words.synced}</p>
+            <p className="quiet small">{!online ? words.offline : waiting ? words.waiting : words.synced}</p>
           )}
           <SignOut />
         </>

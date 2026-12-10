@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { copy } from '../copy.ts'
+import { couldntSave } from './saveNote.ts'
 import { db } from '../data/db.ts'
 import { getLocal, setLocal } from '../data/local.ts'
 import { addTask, setKind, type Saved } from '../data/tasks.ts'
@@ -103,8 +104,9 @@ export function Capture({ onTyping, onSaved, focus }: Props) {
         show(await offerFor(saved))
         setSaid(copy.capture.saved(saved.title))
       } catch (error) {
+        // The words go back in the field, so nothing typed is lost.
         setText(now => now || typed)
-        throw error
+        couldntSave(error)
       }
     })
   }

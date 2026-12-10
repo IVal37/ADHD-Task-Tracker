@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { copy } from '../copy.ts'
+import { couldntSave } from '../ui/saveNote.ts'
 import { loadDoing, stopDoing } from '../data/now.ts'
 import { completeTask } from '../data/tasks.ts'
 import { barSteps } from '../lib/doing.ts'
@@ -9,7 +10,8 @@ import { useLive } from '../ui/useLive.ts'
 import { useWakeLock } from '../ui/useWakeLock.ts'
 
 const DONE_MS = 200
-const report = (error: unknown) => console.error(error)
+// A write that didn't go through says so, in the one shared line.
+const report = couldntSave
 
 /** One task and nothing else: no tabs, no capture bar. */
 export function Doing() {
@@ -45,12 +47,20 @@ export function Doing() {
   const finish = () => {
     if (finished) return
     setFinished(data)
-    markFinished()
-    completeTask(task.id).catch(report)
-    stopDoing().catch(report)
     // With reduced motion there is no movement to wait for.
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) leaveDoing()
-    else window.setTimeout(leaveDoing, DONE_MS)
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const moved = still ? Promise.resolve() : new Promise(done => window.setTimeout(done, DONE_MS))
+    // Only a saved Done leaves. The write is to this device, so it is quick.
+    Promise.all([completeTask(task.id), moved])
+      .then(stopDoing)
+      .then(() => {
+        markFinished()
+        leaveDoing()
+      })
+      .catch((error: unknown) => {
+        setFinished(undefined)
+        report(error)
+      })
   }
 
   const steps = barSteps(doing.started_at, now, doing.minutes)

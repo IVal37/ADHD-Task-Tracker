@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { copy } from '../copy.ts'
+import { couldntSave } from './saveNote.ts'
 import { applyToRule, editTask, type Details, type RuleField } from '../data/tasks.ts'
 import type { RepeatRow, TaskRow } from '../data/types.ts'
 import { KINDS, type Kind } from '../lib/capture.ts'
@@ -9,7 +10,8 @@ import { Check } from './icons.tsx'
 
 const TIMES = [5, 20, 60] as const
 const EFFORTS = [1, 2, 3] as const
-const report = (error: unknown) => console.error(error)
+// A write that didn't go through says so, in the one shared line.
+const report = couldntSave
 
 type Props = {
   task: TaskRow

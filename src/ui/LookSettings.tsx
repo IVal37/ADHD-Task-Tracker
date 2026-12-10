@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { copy } from '../copy.ts'
+import { couldntSave } from './saveNote.ts'
 import { Choices } from './Choices.tsx'
 import { Check } from './icons.tsx'
 import type { Look, Theme } from './look.ts'
@@ -20,7 +21,7 @@ export function LookSettings() {
 
   const change = (next: Look) => {
     setPicked(next)
-    setLook(next).then(() => setSaved(true)).catch((error: unknown) => console.error(error))
+    setLook(next).then(() => setSaved(true)).catch(couldntSave)
   }
 
   return (

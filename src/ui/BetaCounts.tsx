@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { copy } from '../copy.ts'
+import { couldntSave } from './saveNote.ts'
 import { setCountsOff } from '../data/counts.ts'
 import { getLocal } from '../data/local.ts'
 import { Check } from './icons.tsx'
@@ -17,7 +18,7 @@ export function BetaCounts() {
   if (off === undefined) return null
   const toggle = () => {
     setPicked(!off)
-    setCountsOff(!off).catch((error: unknown) => console.error(error))
+    setCountsOff(!off).catch(couldntSave)
   }
   return (
     <section className="stack account" aria-labelledby="counts-heading">
