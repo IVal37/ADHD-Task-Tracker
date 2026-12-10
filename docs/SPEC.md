@@ -275,6 +275,10 @@ Account and sync, day start time, daily nudge, theme (system, day, dusk), lower 
 
 Restrict CORS to the app's own addresses, listed comma-separated in the `ALLOWED_ORIGINS` secret. Never log titles, audio or transcripts.
 
+**Who gets a nudge:** `claim_nudges` takes everyone whose local time is less than 15 minutes past their nudge time, who hasn't been nudged for that day and isn't resting, and who has a subscribed device. It marks them nudged in the same statement, so two runs can't both send. A push that then fails is not tried again that day: once matters more than at least once. Days turn over at the user's day start. A time zone the database doesn't know is skipped.
+
+**The cron job** reads the project's address and the shared secret from Supabase Vault, as `project_url` and `nudge_secret`, because the repo is public. `send-nudges` has JWT verification off in `supabase/config.jsonc` and checks the secret itself.
+
 **Speech provider:** start with Groq `whisper-large-v3-turbo`, [listed at about $0.04 per hour of audio](https://lumevoice.com/blog/best-speech-to-text-api/). It handles English and Spanish. Keep the provider behind one function so it can be swapped.
 
 **Keys:** use `sb_publishable_` and `sb_secret_` keys. The older `anon` and `service_role` keys are being retired. Hosted Edge Functions receive the secret keys as `SUPABASE_SECRET_KEYS`, a JSON object; read `default`. Secret names can't start with `SUPABASE_`.
@@ -386,7 +390,7 @@ Done when: no axe violations; VoiceOver can add, start and finish a task; a firs
 |---|---|
 | Phase 0 | Create the repo. In Settings, Pages, choose GitHub Actions as the source |
 | Phase 5 | Create a Supabase project. Set up an email provider such as Resend and enter it as custom SMTP. Edit the two email templates. Buy the domain, which the email provider also needs. Check that Email OTP length is 6. Run `npx supabase login`, `npx supabase link`, `npm run db:push` and `npm run functions:deploy`. Set the `ALLOWED_ORIGINS` function secret, and the GitHub repository variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` |
-| Phase 6 | Create a speech API key with a monthly spending limit. Test on a real iPhone and a real Android phone |
+| Phase 6 | Create a Groq API key with a monthly spending limit, and set it as the `GROQ_API_KEY` secret. Run `npx web-push generate-vapid-keys`. Set the `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (a `mailto:` address) secrets, and the GitHub repository variable `VITE_VAPID_PUBLIC_KEY`. Make a long random string and set it as the `NUDGE_SECRET` secret. In the SQL editor, run `select vault.create_secret('<the string>', 'nudge_secret');` and `select vault.create_secret('https://<ref>.supabase.co', 'project_url');`. Run `npm run db:push` and `npm run functions:deploy`. Test on a real iPhone and a real Android phone |
 | Phase 7 | Point the domain at Pages. Invite testers only after this |
 
 ## Sources
