@@ -36,7 +36,7 @@ Create these npm scripts in Phase 0 and keep them working:
 4. **Check-in answers never leave the device.** No Supabase table, analytics event or log may contain mood or energy.
 5. **Nothing piles up.** A missed repeat is replaced by the next one. Never show overdue counts, streaks that can break, or red.
 6. **Days are strings.** Use `localDay()` for "today". Never call `new Date()` to decide which day a task belongs to.
-7. **Every new table ships with RLS, a policy and an explicit `grant` in the same migration.** Without the grant, Supabase returns error 42501.
+7. **Every new table ships with RLS, a policy and an explicit `grant` in the same migration.** Without the grant, Supabase returns error 42501. A table only the server touches gets RLS, no client policy, and a grant to `service_role` only.
 8. **The repo is public.** Only the Supabase URL, the `sb_publishable_` key and the public VAPID key may reach the client. Everything else is an Edge Function secret.
 9. **Plan checks happen on the server.** The client may hide a Plus button, but the Edge Function decides.
 
