@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { copy } from '../copy.ts'
+import { UpdateLine } from '../ui/UpdateLine.tsx'
 import { loadList } from '../data/list.ts'
 import { setLocal } from '../data/local.ts'
 import { completeTask, notNeeded, notToday, reopenTask, setKind, undoNotToday } from '../data/tasks.ts'
@@ -69,6 +70,7 @@ export function List({ today }: { today: string }) {
         <a className="link quiet small" href="#/settings">{copy.settings}</a>
       </header>
       <h1 className="visually-hidden">{copy.list.screenName}</h1>
+      <UpdateLine />
 
       {showDone && done.length > 0 && (
         <ul className="band" aria-label={copy.list.doneToday(done.length)}>

@@ -186,6 +186,10 @@ export const copy = {
     // Generic on purpose: lock screens are public.
     text: 'Two small things are ready when you are.',
   },
+  update: {
+    ready: 'A new version is ready.',
+    button: 'Update',
+  },
   counts: {
     heading: 'Beta counts',
     label: 'Send beta counts',

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { copy } from '../copy.ts'
+import { UpdateLine } from '../ui/UpdateLine.tsx'
 import { canSync } from '../data/session.ts'
 import { getSetting } from '../data/settings.ts'
 import { setDayStart } from '../data/today.ts'
@@ -29,7 +30,10 @@ export function Settings({ today }: { today: string }) {
       </header>
       <div className="screen-body">
         <div className="editor settings">
-          <h1 className="heading">{copy.settings}</h1>
+          <div className="stack">
+            <h1 className="heading">{copy.settings}</h1>
+            <UpdateLine />
+          </div>
           {canSync && <Account />}
           {hour !== undefined && (
             <div className="stack">

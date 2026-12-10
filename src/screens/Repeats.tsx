@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { copy } from '../copy.ts'
+import { UpdateLine } from '../ui/UpdateLine.tsx'
 import { loadList } from '../data/list.ts'
 import { deleteRepeat, restoreRepeat } from '../data/repeats.ts'
 import type { RepeatRow } from '../data/types.ts'
@@ -43,6 +44,7 @@ export function Repeats({ today }: { today: string }) {
     <main className="screen list">
       <SettingsLink />
       <h1 className="visually-hidden">{copy.repeats.screenName}</h1>
+      <UpdateLine />
       {ready && groups.length === 0 && (
         <div className="screen-body stack quiet">
           <p>{copy.repeats.empty}</p>

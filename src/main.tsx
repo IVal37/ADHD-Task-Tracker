@@ -6,9 +6,10 @@ import './styles/tokens.css'
 import './styles/base.css'
 import { App } from './App.tsx'
 import { restoreLook } from './ui/theme.ts'
+import { watchForUpdates } from './ui/update.ts'
 
-// New versions wait until the app is fully closed. The update prompt comes in Phase 7.
-registerSW({ immediate: true })
+// New versions wait for Update, or until the app is fully closed.
+watchForUpdates(registerSW)
 restoreLook().catch((error: unknown) => console.error(error))
 
 createRoot(document.getElementById('root')!).render(
