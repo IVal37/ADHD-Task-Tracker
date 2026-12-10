@@ -32,9 +32,10 @@ jobs:
         env:
           # `/<repo>/` now. Empty once a custom domain is connected, so this becomes `/`.
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/
-          # Repository variables, not secrets: both are public. Left unset, sync is off.
+          # Repository variables, not secrets: all are public. Left unset, sync or the nudge is off.
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_VAPID_PUBLIC_KEY: ${{ vars.VITE_VAPID_PUBLIC_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

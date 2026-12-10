@@ -15,7 +15,7 @@
     "e2e:live": "playwright test -c playwright.live.config.ts",
     "db:test": "vitest run --config vitest.db.config.ts",
     "db:push": "supabase db push",
-    "functions:deploy": "supabase functions deploy delete-account --use-api"
+    "functions:deploy": "supabase functions deploy --use-api"
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",

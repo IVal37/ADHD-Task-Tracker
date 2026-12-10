@@ -3,5 +3,7 @@
   // Only what differs from the CLI's defaults. The hosted project's settings are set in its dashboard.
   "project_id": "sidedoor",
   "db": { "major_version": 17 },
-  "auth": { "email": { "otp_length": 6 } }
+  "auth": { "email": { "otp_length": 6 } },
+  // Cron has no user to sign in as. The function checks a shared secret itself.
+  "functions": { "send-nudges": { "verify_jwt": false } }
 }

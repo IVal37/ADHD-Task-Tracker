@@ -6,6 +6,7 @@ import { setDayStart } from '../data/today.ts'
 import { Account } from '../ui/Account.tsx'
 import { DeleteAccount } from '../ui/DeleteAccount.tsx'
 import { ExportData } from '../ui/ExportData.tsx'
+import { Nudge } from '../ui/Nudge.tsx'
 import { useLive } from '../ui/useLive.ts'
 
 const HOURS = Array.from({ length: 13 }, (_, hour) => hour) // matches the SQL check
@@ -40,6 +41,7 @@ export function Settings({ today }: { today: string }) {
               <p className="quiet small" role="status">{saved && copy.settingsScreen.saved}</p>
             </div>
           )}
+          {canSync && <Nudge />}
           <ExportData today={today} />
           {canSync && <DeleteAccount />}
         </div>

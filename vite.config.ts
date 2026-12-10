@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { copy } from './src/copy.ts'
+import { pushWorker } from './src/ui/pushWorker.ts'
 import { tokens } from './scripts/tokens.ts'
 
 // `/<repo>/` on GitHub Pages at first, `/` once the custom domain is on.
@@ -20,11 +21,20 @@ const fillHtml = (): Plugin => ({
   },
 })
 
+const pushScript = (): Plugin => ({
+  name: 'push-script',
+  apply: 'build',
+  generateBundle() {
+    this.emitFile({ type: 'asset', fileName: 'push-sw.js', source: pushWorker(copy.appName, copy.nudge.text) })
+  },
+})
+
 export default defineConfig({
   base,
   plugins: [
     react(),
     fillHtml(),
+    pushScript(),
     VitePWA({
       registerType: 'prompt',
       manifest: {
@@ -47,6 +57,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,svg,png,webmanifest}'],
+        // Adds the nudge's push handling to the generated worker.
+        importScripts: ['push-sw.js'],
       },
     }),
   ],

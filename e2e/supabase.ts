@@ -1,5 +1,5 @@
 // Stands in for the project: answers the app's own requests in the browser.
-import type { Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 
 export const user = { id: '00000000-0000-4000-8000-00000000000a', email: 'a@example.test' }
 export const goodCode = '123456'
@@ -14,6 +14,17 @@ const session = () => ({
 
 const headers = {
   'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*',
+  'access-control-expose-headers': 'content-range',
+}
+
+/** Signs in from Settings, and waits for the first sync. */
+export async function signIn(page: Page) {
+  await page.getByRole('textbox', { name: 'Email', exact: true }).fill(user.email)
+  await page.getByRole('button', { name: 'Send code', exact: true }).click()
+  await page.getByRole('textbox', { name: 'Code from the email' }).fill(goodCode)
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page.getByText(`Signed in as ${user.email}`)).toBeVisible()
+  await expect(page.getByText('Everything is synced.')).toBeVisible()
 }
 
 export async function fakeSupabase(page: Page) {
@@ -21,7 +32,15 @@ export async function fakeSupabase(page: Page) {
     /** Set to true and every request fails, as with no connection. */
     down: false,
     calls: [] as { path: string; body: unknown }[],
+    /** The account's row. Changes sent to it stick, as on the real server. */
+    profile: { day_start_hour: 4, nudge_at: null as string | null, rest_on: null as string | null, timezone: 'Etc/UTC' },
     sent: (path: string) => server.calls.filter(c => c.path === path),
+    /** The push addresses filed under the account. */
+    devices: [] as string[],
+    /** What the transcribe function answers. */
+    transcript: { status: 200, json: { text: 'Call the dentist.' } as object },
+    /** The clips it was sent. */
+    clips: [] as { type: string; size: number }[],
   }
   await page.route('http://supabase.test/**', async route => {
     const request = route.request()
@@ -31,8 +50,21 @@ export async function fakeSupabase(page: Page) {
     if (method === 'OPTIONS') return reply(204)
     if (server.down) return route.abort('internetdisconnected')
 
-    const body = request.postDataJSON() as { token?: string } | null
+    if (pathname === '/functions/v1/transcribe') {
+      server.clips.push({ type: request.headers()['content-type'], size: request.postDataBuffer()?.length ?? 0 })
+      return reply(server.transcript.status, server.transcript.json)
+    }
+
+    const body = request.postDataJSON() as { token?: string; endpoint?: string } | null
     server.calls.push({ path: `${method} ${pathname}`, body })
+    if (pathname === '/rest/v1/push_subscriptions') {
+      if (method === 'HEAD') {
+        return route.fulfill({ status: 200, headers: { ...headers, 'content-range': `*/${server.devices.length}` } })
+      }
+      if (method === 'POST') server.devices.push(body!.endpoint!)
+      const gone = new URL(request.url()).searchParams.get('endpoint')?.replace('eq.', '')
+      if (method === 'DELETE') server.devices = server.devices.filter(d => d !== gone)
+    }
     if (pathname === '/auth/v1/otp') return reply(200, {})
     if (pathname === '/auth/v1/verify') {
       return body?.token === goodCode
@@ -40,8 +72,9 @@ export async function fakeSupabase(page: Page) {
         : reply(403, { code: 403, error_code: 'otp_expired', msg: 'Token has expired or is invalid' })
     }
     if (pathname === '/auth/v1/logout' || pathname === '/functions/v1/delete-account') return reply(204)
+    if (pathname === '/rest/v1/profiles' && method === 'PATCH') Object.assign(server.profile, body)
     if (method !== 'GET') return reply(method === 'POST' ? 201 : 204)
-    if (pathname === '/rest/v1/profiles') return reply(200, { day_start_hour: 4, nudge_at: null, rest_on: null })
+    if (pathname === '/rest/v1/profiles') return reply(200, server.profile)
     return reply(200, [])
   })
   return server

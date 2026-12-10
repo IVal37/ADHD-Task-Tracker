@@ -7,11 +7,13 @@ import { saveCheckin } from './checkins.ts'
 import { clearDevice, flush, pull } from './sync.ts'
 import { addTask, completeTask } from './tasks.ts'
 import { signIn } from './testAccount.ts'
-import { today } from './today.ts'
+import { deviceTimeZone, today } from './today.ts'
 import { taskRow } from './types.ts'
 
 const now = new Date('2026-12-07T20:00:00Z')
 const add = async (title: string) => (await addTask(title, '2026-12-07', now))!.taskId!
+
+const stored = { day_start_hour: 4, nudge_at: null, rest_on: null, timezone: deviceTimeZone() }
 
 /** Records what it is sent. `fail` decides what each request throws. */
 function recorder(fail: (call: string) => Error | undefined = () => undefined) {
@@ -27,7 +29,7 @@ function recorder(fail: (call: string) => Error | undefined = () => undefined) {
     update: (table, _id, patch, ifOpen) => record(`update ${table} ${Object.keys(patch).sort().join()}${ifOpen ? ' ifOpen' : ''}`),
     updateProfile: patch => record(`profile ${Object.keys(patch).join()}`),
     rows: async () => [],
-    profile: async () => ({ day_start_hour: 4, nudge_at: null, rest_on: null }),
+    profile: async () => stored,
   }
   return { remote, calls }
 }
@@ -74,7 +76,6 @@ test('a change the server will never take is dropped alone, without logging its 
   warn.mockRestore()
 })
 
-const stored = { day_start_hour: 4, nudge_at: null, rest_on: null }
 const server = (n: number, o: object = {}) => ({
   ...taskRow({ id: `task-${n}`, title: `theirs ${n}` }, now), user_id: 'u',
   updated_at: '2026-12-07T20:00:00.123456+00:00', ...o,

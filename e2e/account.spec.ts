@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { button, captureField, comeBack } from './helpers.ts'
 import { idb, seed, task } from './idb.ts'
 import { litCount } from './lit.ts'
-import { fakeSupabase, goodCode, user } from './supabase.ts'
+import { fakeSupabase, goodCode, signIn, user } from './supabase.ts'
 
 // The fake server answers requests from the page, which a service worker would hide.
 test.use({ serviceWorkers: 'block' })
@@ -17,15 +17,6 @@ async function start(page: Page) {
   const server = await fakeSupabase(page)
   await seed(page, '#/settings', { tasks: [task(1, { title: 'call mom' })] })
   return server
-}
-
-async function signIn(page: Page) {
-  await field(page, 'Email').fill(user.email)
-  await button(page, 'Send code').click()
-  await field(page, 'Code from the email').fill(goodCode)
-  await button(page, 'Sign in').click()
-  await expect(signedIn(page)).toBeVisible()
-  await expect(synced(page)).toBeVisible()
 }
 
 test('signing in takes an email and a code, and uploads what is on the device', async ({ page }) => {
@@ -69,6 +60,17 @@ test('with no connection, adding and finishing still happen at once, and are sen
   await page.evaluate(() => window.dispatchEvent(new Event('online')))
   await expect(synced(page)).toBeVisible()
   expect(JSON.stringify(server.sent('POST /rest/v1/tasks'))).toContain('buy stamps')
+})
+
+test('after a change of time zone, coming back to the app updates the profile', async ({ page }) => {
+  const server = await start(page)
+  await signIn(page)
+  const here = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone)
+  await expect.poll(() => server.profile.timezone).toBe(here)
+
+  server.profile.timezone = 'Pacific/Chatham' // where it was last opened
+  await comeBack(page)
+  await expect.poll(() => server.profile.timezone).toBe(here)
 })
 
 test('signing out clears the tasks from this device', async ({ page }) => {

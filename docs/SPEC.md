@@ -68,9 +68,9 @@ The mic must work on an iPhone home-screen app, where browser speech recognition
 2. **Browser speech** (`SpeechRecognition`). Try it when the mic is tapped. If it errors, or gives no start event within 2 seconds, remember that on this device and use layer 3 from then on. Checking that the API exists is not enough.
 3. **Cloud transcription.** Record with `MediaRecorder` (up to 60 seconds), send to the `transcribe` Edge Function, return text. Safari records MP4 and Chrome records WebM, so accept both. Requires sign-in. Free accounts get 60 clips a month.
 
-Layer 2 is marked as failed on a device only for a missing start event, `service-not-allowed`, `audio-capture` or `language-not-supported`. Hearing nothing or a refused mic is not a device failure. While the browser is still asking to allow the mic, wait 20 seconds for the start event, not 2. Offline, don't try. Until layer 3 exists (Phase 6), a failed device gets the dictation hint.
+Layer 2 is marked as failed on a device only for a missing start event, `service-not-allowed`, `audio-capture` or `language-not-supported`. Hearing nothing or a refused mic is not a device failure. While the browser is still asking to allow the mic, wait 20 seconds for the start event, not 2. Offline, don't try. The tap that finds layer 2 failing carries on into layer 3, if the device can use it. Layer 3 needs sign-in; without it, a failed device gets the dictation hint. Tapping the mic again stops the recording, which also stops by itself at 60 seconds.
 
-Voice text goes into the field for a quick look before Add. If nothing was heard, say "Didn't catch that. Try again or type it." If the phone is offline or signed out, point to the keyboard's dictation key.
+Voice text goes into the field for a quick look before Add. Cloud voice leaves off a single closing full stop. If nothing was heard, say "Didn't catch that. Try again or type it." If the phone is offline or signed out, point to the keyboard's dictation key.
 
 ### 3.3 List
 
@@ -214,11 +214,16 @@ From Phase 7, step 2 also has a **Sign in** link, for someone who already has an
 Account and sync, day start time, daily nudge, theme (system, day, dusk), lower contrast for the lit area, export everything as JSON, delete account. Nothing in Settings is lit. Daily nudge arrives in Phase 6; theme and lower contrast in Phase 7.
 
 - Signed out, **Account and sync** takes an email (**Send code**), then the code (**Sign in**). Signed in, it shows the address, whether everything is synced, and **Sign out**.
-- **Sign out** removes the account's tasks, repeats, check-ins and synced settings from the device. What is only about the device stays, and the next open is an empty Now, not first run. If something hasn't synced, it says so in place, with **Stay signed in** and **Sign out anyway**.
+- **Sign out** removes the account's tasks, repeats, check-ins and synced settings from the device, and stops nudges to it. What is only about the device stays, and the next open is an empty Now, not first run. If something hasn't synced, it says so in place, with **Stay signed in** and **Sign out anyway**.
 - **Export everything** works signed out. The file holds tasks, repeats and synced settings: no check-ins, nothing deleted.
 - **Delete account** asks first, in the app's one modal. It needs a connection and a live session. Only once the server has deleted the account is the device cleared.
 
-**Daily nudge:** off by default, one a day, at a time the user picks. On iPhone it only works after adding to the home screen [6], so hide the option until then. The text is generic, because lock screens are public: "Two small things are ready when you are."
+**Daily nudge:** off by default, one a day, at a time the user picks, in half hours. On iPhone it only works after adding to the home screen [6], so hide the option until then. The text is generic, because lock screens are public: "Two small things are ready when you are." The push itself carries nothing. Tapping it opens Now, unless a task is under way.
+
+- It needs an account, because the server sends it. Signed out, the section says to sign in.
+- The time belongs to the account, and each device subscribes itself. On a second device the section says "Nudges go to your other device.", with **Send them here too**. If no device is subscribed, it offers **Turn on** instead.
+- The time and **Turn off** apply to the whole account.
+- Turning it on needs a connection. The other changes work offline and sync.
 
 ## 4. Architecture
 
@@ -241,7 +246,7 @@ Account and sync, day start time, daily nudge, theme (system, day, dusk), lower 
 
 **Sign-in**
 
-- Optional until the user wants sync or cloud voice. Before that, everything is on the device. A build without `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` has no account section.
+- Optional until the user wants sync, cloud voice or the daily nudge. Before that, everything is on the device. A build without `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` has no account section, and one without `VITE_VAPID_PUBLIC_KEY` has no nudge setting.
 - Use a 6-digit emailed code (`signInWithOtp`, then `verifyOtp`), not a magic link. A link opens in Safari, which leaves the installed app signed out.
 - The code only appears if the email templates include `{{ .Token }}`. Edit both the Magic Link and Confirm Signup templates. New free projects can't edit templates on Supabase's built-in email [9], so set up custom SMTP first.
 - On first sign-in, upload everything on the device. Update the profile's time zone from the browser (from Phase 6, kept current after that too). If the account already holds tasks or repeats, its day start and rest day win; a new account takes the device's.
@@ -268,12 +273,16 @@ Account and sync, day start time, daily nudge, theme (system, day, dusk), lower 
 
 | Function | Who can call it | Does |
 |---|---|---|
-| `transcribe` | Signed-in user | Checks the cap with `take_usage`, sends audio to a speech API, returns text. Stores nothing. Rejects over 2 MB |
-| `send-nudges` | Cron, with a shared secret | Every 5 minutes, finds users whose local nudge time just passed and who aren't on a rest day, sends web push, sets `last_nudged_on`, deletes dead subscriptions |
+| `transcribe` | Signed-in user | Rejects over 2 MB or not WebM or MP4, then checks the cap with `take_usage` (the plan is read on the server: 60 a month free, 1,000 on Plus), sends audio to a speech API and returns text. Stores nothing. A clip the speech API fails on still counts: there is no giving one back |
+| `send-nudges` | Cron, with a shared secret | Every 5 minutes, claims whoever is due (below), which sets `last_nudged_on`, sends each of their devices an empty web push with `npm:web-push`, and deletes dead subscriptions. Logs only counts |
 | `delete-account` | Signed-in user | Deletes the auth user; everything else cascades |
 | Paid functions | See LAUNCH.md | Phase 8 only |
 
 Restrict CORS to the app's own addresses, listed comma-separated in the `ALLOWED_ORIGINS` secret. Never log titles, audio or transcripts.
+
+**Who gets a nudge:** `claim_nudges` takes everyone whose local time is less than 15 minutes past their nudge time, who hasn't been nudged for that day and isn't resting, and who has a subscribed device. It marks them nudged in the same statement, so two runs can't both send. A push that then fails is not tried again that day: once matters more than at least once. Days turn over at the user's day start. A time zone the database doesn't know is skipped.
+
+**The cron job** reads the project's address and the shared secret from Supabase Vault, as `project_url` and `nudge_secret`, because the repo is public. `send-nudges` has JWT verification off in `supabase/config.jsonc` and checks the secret itself.
 
 **Speech provider:** start with Groq `whisper-large-v3-turbo`, [listed at about $0.04 per hour of audio](https://lumevoice.com/blog/best-speech-to-text-api/). It handles English and Spanish. Keep the provider behind one function so it can be swapped.
 
@@ -357,8 +366,8 @@ Done when: open to Start takes 4 taps or fewer with a check-in and 2 without; on
 Done when: `db:test` proves one user can't read or change another's rows, upgrade their own plan or reset usage; two browsers converge after both edit offline; deleting the account leaves no rows.
 
 **Phase 6: cloud voice and nudges.** `transcribe`, the voice fallback, web push, `send-nudges`.
-Keep the profile's time zone current. Phase 5 only saves it at first sign-in, so after travel a nudge would come at the wrong hour. When a signed-in device opens and its time zone differs from the profile's, send the new one. With two devices in different zones, the one opened last wins.
-Done when: voice works from an installed iPhone app and an Android phone; the cap returns a clear message; a nudge arrives once, at the right local time, on both; after a device changes time zone, its next open updates the profile.
+Keep the profile's time zone current. Phase 5 only saves it at first sign-in, so after travel a nudge would come at the wrong hour. Each time a signed-in device syncs (on open, on return and on reconnect), if its time zone differs from the profile's, it sends the new one. Checking only on open would miss an installed app that is resumed rather than reopened. With two devices in different zones, the one that synced last wins.
+Done when: voice works from an installed iPhone app and an Android phone; the cap returns a clear message; a nudge arrives once, at the right local time, on both; after a device changes time zone, its next open or return updates the profile.
 
 **Phase 7: beta ready.** Theme and lower contrast from 3.7, accessibility pass, error and empty states, update prompt for new versions, a one-page site at `/about`, privacy page, feedback link, and beta counts.
 **Sign in** from first run (3.6). Today a returning user on a new device has to finish first run before reaching Settings, and any starter repeats ticked on the way appear twice.
@@ -386,7 +395,7 @@ Done when: no axe violations; VoiceOver can add, start and finish a task; a firs
 |---|---|
 | Phase 0 | Create the repo. In Settings, Pages, choose GitHub Actions as the source |
 | Phase 5 | Create a Supabase project. Set up an email provider such as Resend and enter it as custom SMTP. Edit the two email templates. Buy the domain, which the email provider also needs. Check that Email OTP length is 6. Run `npx supabase login`, `npx supabase link`, `npm run db:push` and `npm run functions:deploy`. Set the `ALLOWED_ORIGINS` function secret, and the GitHub repository variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` |
-| Phase 6 | Create a speech API key with a monthly spending limit. Test on a real iPhone and a real Android phone |
+| Phase 6 | Create a Groq API key with a monthly spending limit, and set it as the `GROQ_API_KEY` secret. Run `npx web-push generate-vapid-keys`. Set the `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (a `mailto:` address) secrets, and the GitHub repository variable `VITE_VAPID_PUBLIC_KEY`. Make a long random string and set it as the `NUDGE_SECRET` secret. In the SQL editor, run `select vault.create_secret('<the string>', 'nudge_secret');` and `select vault.create_secret('https://<ref>.supabase.co', 'project_url');`. Run `npm run db:push` and `npm run functions:deploy`. Test on a real iPhone and a real Android phone |
 | Phase 7 | Point the domain at Pages. Invite testers only after this |
 
 ## Sources

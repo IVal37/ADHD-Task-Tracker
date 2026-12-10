@@ -112,6 +112,10 @@ export async function pull(remote: Remote, now: Date = new Date()): Promise<void
     }
     await setLocal('pulled_at', now.toISOString())
   })
+
+  // The server sends the nudge by this zone, so it follows the device that synced last.
+  const zone = deviceTimeZone()
+  if (profile.timezone !== zone) await remote.updateProfile({ timezone: zone })
 }
 
 /**

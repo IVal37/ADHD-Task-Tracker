@@ -33,6 +33,9 @@ export const copy = {
     mic: 'Speak a task',
     stopMic: 'Stop listening',
     listening: 'Listening. Tap the mic to stop.',
+    recording: 'Recording. Tap the mic to stop.',
+    writing: 'Writing it down.',
+    noClips: "You've used this month's voice clips. The dictation key on your keyboard still works.",
     nothingHeard: "Didn't catch that. Try again or type it.",
     useDictation: 'To speak, use the dictation key on your keyboard.',
     micBlocked: 'The mic is blocked. Allow it in your browser settings, or type it.',
@@ -159,6 +162,22 @@ export const copy = {
     dayStartHint: 'Until then, it still counts as the day before.',
     hour: (h: number) => (h === 0 ? 'Midnight' : h === 12 ? 'Noon' : `${h} am`),
     saved: 'Saved.',
+  },
+  nudge: {
+    heading: 'Daily nudge',
+    why: 'One reminder a day, at the time you pick.',
+    signIn: 'Sign in to get a daily nudge.',
+    when: 'Time',
+    time: (h: number, m: number) =>
+      m === 0 && h % 12 === 0 ? (h === 0 ? 'Midnight' : 'Noon')
+        : `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'am' : 'pm'}`,
+    turnOn: 'Turn on',
+    turnOff: 'Turn off',
+    elsewhere: 'Nudges go to your other device.',
+    hereToo: 'Send them here too',
+    blocked: "Notifications are blocked. Allow them in your device's settings to get a nudge.",
+    // Generic on purpose: lock screens are public.
+    text: 'Two small things are ready when you are.',
   },
   exportData: {
     button: 'Export everything',
