@@ -7,6 +7,8 @@ import { Repeats } from './screens/Repeats.tsx'
 import { Settings } from './screens/Settings.tsx'
 import { Capture } from './ui/Capture.tsx'
 import { Tabs } from './ui/Tabs.tsx'
+import { useArrival } from './ui/useArrival.ts'
+import { copy } from './copy.ts'
 import { useFirstRun } from './ui/useFirstRun.ts'
 import { useHashRoute, type Route } from './ui/useHashRoute.ts'
 import { useRefresh } from './ui/useRefresh.ts'
@@ -22,6 +24,10 @@ export function App() {
   const [typing, setTyping] = useState(false)
   const [step, setStep] = useFirstRun()
   const Screen = route === 'doing' ? null : screens[route]
+  const names = { now: copy.now.screenName, list: copy.list.screenName, repeats: copy.repeats.screenName,
+    settings: copy.settings, doing: copy.doing.screenName }
+  const where = step && step !== 'done' ? `first-${step}` : route
+  useArrival(where, step && step !== 'done' ? copy.appName : copy.pageTitle(names[route]))
   if (!step) return null
   if (step !== 'done') {
     return (

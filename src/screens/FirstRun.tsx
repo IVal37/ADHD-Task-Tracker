@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { copy } from '../copy.ts'
 import type { FirstRunStep } from '../data/local.ts'
 import { accountState, canSync, report, syncAndRefresh } from '../data/session.ts'
@@ -8,6 +8,7 @@ import { SignIn } from '../ui/Account.tsx'
 import { Capture } from '../ui/Capture.tsx'
 import { ruleText } from '../ui/format.ts'
 import { Check } from '../ui/icons.tsx'
+import { focusArrival } from '../ui/useArrival.ts'
 import { useLive } from '../ui/useLive.ts'
 
 const STARTERS = [
@@ -40,6 +41,12 @@ export function FirstRun({ step, today, onStep }: Props) {
 function Thought({ onStep }: { onStep: (next: FirstRunStep) => void }) {
   const [mode, setMode] = useState<'thought' | 'sign-in' | 'bringing-in'>('thought')
   const state = useLive(accountState)
+  // The tapped link is gone, so focus moves to the new heading.
+  const moved = useRef(false)
+  useEffect(() => {
+    if (moved.current) focusArrival()
+    moved.current = true
+  }, [mode])
 
   const signedIn = (result: 'ok' | 'new') => {
     // A new account has nothing to bring in, so first run carries on here.
@@ -89,7 +96,7 @@ function Starters({ today, onDone }: { today: string; onDone: () => void }) {
     onDone()
   }
 
-  if (!today) return <main className="screen first" />
+  if (!today) return <main className="screen first" aria-busy="true" />
   return (
     <main className="screen first">
       <h1 className="task-name">{copy.firstRun.comeBack}</h1>

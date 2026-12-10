@@ -16,7 +16,7 @@ for (const s of screens) {
   test(`${s.hash} shows ${s.name} and marks its tab`, async ({ page }) => {
     await page.goto(s.hash)
     await expect(page.getByRole('heading', { level: 1, name: s.name, includeHidden: true })).toBeAttached()
-    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(['Now', 'List', 'Repeats'])
+    await expect(page.getByRole('navigation', { name: 'Screens' }).getByRole('link')).toHaveText(['Now', 'List', 'Repeats'])
     await expect(page.locator('.tabs [aria-current="page"]')).toHaveText(s.tab)
     expect(await litCount(page), 'nothing is lit at rest').toBe(0)
   })

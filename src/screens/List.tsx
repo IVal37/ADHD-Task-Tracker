@@ -61,6 +61,7 @@ export function List({ today }: { today: string }) {
 
   return (
     <main className="screen list">
+      <h1 className="visually-hidden">{copy.list.screenName}</h1>
       <header className="list-head">
         {done.length > 0 && (
           <button type="button" className="strong" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>
@@ -69,7 +70,6 @@ export function List({ today }: { today: string }) {
         )}
         <a className="link quiet small" href="#/settings">{copy.settings}</a>
       </header>
-      <h1 className="visually-hidden">{copy.list.screenName}</h1>
       <UpdateLine />
 
       {showDone && done.length > 0 && (

@@ -3,6 +3,8 @@ import { button, captureField, openNow, startLit } from './helpers.ts'
 import { idb, open, task } from './idb.ts'
 import { litCount } from './lit.ts'
 
+const bar = (page: Page) => page.getByRole('progressbar', { name: 'Time' })
+
 test.use({ timezoneId: 'America/Los_Angeles' })
 
 const meds = task(1, { title: 'Refill meds', effort: 1, minutes: 5, first_step: 'open the pharmacy app' })
@@ -27,13 +29,15 @@ test('nothing else is on the screen', async ({ page }) => {
 
 test('the bar moves once a minute, stops when full, and shows numbers only when tapped', async ({ page }) => {
   await start(page)
-  await expect(button(page, '0 of 5 minutes')).toBeVisible()
+  await expect(bar(page)).toHaveAttribute('aria-valuetext', '0 of 5 minutes')
+  await expect(bar(page)).toHaveAttribute('aria-valuemax', '5')
   await expect(page.getByText('of 5 minutes')).toHaveCount(0)
   await page.clock.runFor('01:00')
-  await expect(button(page, '1 of 5 minutes')).toBeVisible()
+  await expect(bar(page)).toHaveAttribute('aria-valuenow', '1')
   await page.clock.runFor('10:00')
-  await expect(button(page, '5 of 5 minutes')).toBeVisible()
-  await button(page, '5 of 5 minutes').click()
+  await expect(bar(page)).toHaveAttribute('aria-valuetext', '5 of 5 minutes')
+  await button(page, 'Show minutes').click()
+  await expect(button(page, 'Show minutes')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByText('5 of 5 minutes')).toBeVisible()
   await expect(button(page, 'Done')).toBeVisible()
 })
@@ -42,7 +46,7 @@ test('a reload picks the bar up where it was', async ({ page }) => {
   await start(page)
   await page.clock.runFor('02:00')
   await page.reload()
-  await expect(button(page, '2 of 5 minutes')).toBeVisible()
+  await expect(bar(page)).toHaveAttribute('aria-valuetext', '2 of 5 minutes')
   await button(page, 'Stop here').click()
   await expect(page).toHaveURL(/#\/now$/)
   await expect(page.getByText('Started. That counts.')).toBeVisible()

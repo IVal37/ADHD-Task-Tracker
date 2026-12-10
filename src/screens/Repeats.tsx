@@ -42,8 +42,8 @@ export function Repeats({ today }: { today: string }) {
 
   return (
     <main className="screen list">
-      <SettingsLink />
       <h1 className="visually-hidden">{copy.repeats.screenName}</h1>
+      <SettingsLink />
       <UpdateLine />
       {ready && groups.length === 0 && (
         <div className="screen-body stack quiet">

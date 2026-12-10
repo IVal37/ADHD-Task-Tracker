@@ -15,9 +15,11 @@ export const copy = {
     list: 'List',
     repeats: 'Repeats',
   },
-  tabsLabel: 'Main',
+  tabsLabel: 'Screens',
 
   settings: 'Settings',
+  /** The browser tab and window title for a screen. */
+  pageTitle: (screen: string) => `${screen} · ${appName}`,
   back: 'Back',
   undo: 'Undo',
   start: 'Start',
@@ -91,8 +93,12 @@ export const copy = {
     restToday: 'Rest today',
     resting: 'Resting today.',
     started: 'Started. That counts.',
+    finished: 'Done.',
   },
   doing: {
+    screenName: 'Doing',
+    time: 'Time',
+    showMinutes: 'Show minutes',
     first: (step: string) => `First: ${step}`,
     minutes: (gone: number, all: number) => `${gone} of ${all} minutes`,
   },
