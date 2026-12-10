@@ -5,7 +5,7 @@ import { db } from './db.ts'
 import { refreshRepeats } from './refresh.ts'
 import { deleteRepeat, pauseRepeat, renameRepeat, restoreRepeat, resumeRepeat, setSchedule } from './repeats.ts'
 import { createRepeat, completeTask, openTasks } from './tasks.ts'
-import { setSignedIn } from './write.ts'
+import { signIn } from './testAccount.ts'
 
 const today = '2026-12-07' // a Monday
 const now = new Date('2026-12-07T20:00:00Z')
@@ -20,14 +20,13 @@ const snapshot = async (id: string): Promise<Before> =>
 const queued = async () => (await db.outbox.toArray()).map(({ table, op, patch, if_open }) => ({ table, op, patch, if_open }))
 
 beforeEach(async () => {
-  setSignedIn(false)
   await db.delete()
   await db.open()
 })
 
 test('pausing lapses the open copy, and only if it is still open on the server', async () => {
   const id = await make()
-  setSignedIn(true)
+  await signIn()
   await pauseRepeat(id, today, now)
   expect(await openTasks()).toEqual([])
   expect(await queued()).toMatchObject([
@@ -65,7 +64,7 @@ test('resuming never reopens a finished copy', async () => {
 test('a schedule change writes the new start and the shorter copy, and queues only those', async () => {
   const id = await make()
   const before = await snapshot(id)
-  setSignedIn(true)
+  await signIn()
   await setSchedule(daily, before, today, now)
   expect(await rule(id)).toMatchObject({ freq: 'daily', starts_on: '2026-12-08' })
   expect(await openTasks()).toMatchObject([{ expires_on: today }])

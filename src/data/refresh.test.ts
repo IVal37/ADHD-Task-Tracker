@@ -5,7 +5,7 @@ import { db } from './db.ts'
 import { refreshRepeats } from './refresh.ts'
 import { today } from './today.ts'
 import { repeatRow, type RepeatRow } from './types.ts'
-import { setSignedIn } from './write.ts'
+import { signIn } from './testAccount.ts'
 
 const first = '2026-12-07' // a Monday
 const now = new Date('2026-12-07T20:00:00Z')
@@ -23,7 +23,6 @@ const rules = [
 ]
 
 beforeEach(async () => {
-  setSignedIn(false)
   await db.delete()
   await db.open()
   await db.repeats.bulkAdd(rules)
@@ -104,7 +103,7 @@ test('two refreshes at the same moment create no duplicates', async () => {
 })
 
 test('copies carry their repeat, and sync gets inserts and guarded lapses', async () => {
-  setSignedIn(true)
+  await signIn()
   await db.repeats.update(id(1), { effort: 1, important: true, first_step: 'open the box' })
   await refreshRepeats(first, now)
   const [daily] = await openFor(rules[0])

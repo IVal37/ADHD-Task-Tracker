@@ -23,7 +23,7 @@ const rule = async (page: Page) => (await idb(page, 'repeats'))[0]
 
 const row = (page: Page, name: string) => page.locator('.rule-row').filter({ hasText: name })
 const choice = (page: Page, group: string, name: string) =>
-  page.getByRole('group', { name: group }).getByRole('button', { name, exact: true })
+  page.getByRole('group', { name: group, exact: true }).getByRole('button', { name, exact: true })
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 
 const trash = repeat(1, { title: 'trash', freq: 'weekly', weekdays: [4], starts_on: '2026-12-03' })

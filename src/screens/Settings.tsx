@@ -1,13 +1,17 @@
 import { useState } from 'react'
 import { copy } from '../copy.ts'
+import { canSync } from '../data/session.ts'
 import { getSetting } from '../data/settings.ts'
 import { setDayStart } from '../data/today.ts'
+import { Account } from '../ui/Account.tsx'
+import { DeleteAccount } from '../ui/DeleteAccount.tsx'
+import { ExportData } from '../ui/ExportData.tsx'
 import { useLive } from '../ui/useLive.ts'
 
 const HOURS = Array.from({ length: 13 }, (_, hour) => hour) // matches the SQL check
 const storedHour = () => getSetting('day_start_hour')
 
-export function Settings() {
+export function Settings({ today }: { today: string }) {
   const hour = useLive(storedHour)
   const [saved, setSaved] = useState(false)
 
@@ -23,6 +27,7 @@ export function Settings() {
       <div className="screen-body">
         <div className="editor settings">
           <h1 className="heading">{copy.settings}</h1>
+          {canSync && <Account />}
           {hour !== undefined && (
             <div className="stack">
               <label className="stack">
@@ -32,9 +37,11 @@ export function Settings() {
                 </select>
               </label>
               <p className="quiet small">{copy.settingsScreen.dayStartHint}</p>
+              <p className="quiet small" role="status">{saved && copy.settingsScreen.saved}</p>
             </div>
           )}
-          <p className="quiet small" role="status">{saved && copy.settingsScreen.saved}</p>
+          <ExportData today={today} />
+          {canSync && <DeleteAccount />}
         </div>
       </div>
     </main>

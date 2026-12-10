@@ -4,7 +4,7 @@ import { commit } from './write.ts'
 /** The fields that will sync to `profiles`. */
 export type Profile = { day_start_hour: number; nudge_at: string | null; rest_on: string | null }
 
-const defaults: Profile = { day_start_hour: 4, nudge_at: null, rest_on: null }
+export const defaults: Profile = { day_start_hour: 4, nudge_at: null, rest_on: null }
 
 export async function getSetting<K extends keyof Profile>(key: K): Promise<Profile[K]> {
   const row = await db.settings.get(key)

@@ -15,12 +15,23 @@ export type Skipped = { day: string; ids: string[] }
 /** The next first-run step. */
 export type FirstRunStep = 'install' | 'thought' | 'repeats' | 'done'
 
+/** Who this device syncs with. Kept when a session expires, so changes still queue. */
+export type Account = { user_id: string; email: string }
+
 type Local = {
   folded: Section[]; speech_failed: boolean; held_day_start: HeldStart | null
   doing: Doing | null; skipped: Skipped | null; first_run: FirstRunStep | null
+  account: Account | null
+  /** The session ended and could not be renewed. Local data stays. */
+  needs_sign_in: boolean
+  /** The newest `updated_at` pulled, by the server's clock. */
+  pull_cursor: string | null
+  /** When this device last pulled, by its own clock. */
+  pulled_at: string | null
 }
 const defaults: Local = {
   folded: [], speech_failed: false, held_day_start: null, doing: null, skipped: null, first_run: null,
+  account: null, needs_sign_in: false, pull_cursor: null, pulled_at: null,
 }
 
 export async function getLocal<K extends keyof Local>(key: K): Promise<Local[K]> {

@@ -2,10 +2,10 @@ import { beforeEach, expect, test } from 'vitest'
 import { db } from './db.ts'
 import { getSetting, setSetting } from './settings.ts'
 import { today } from './today.ts'
-import { commit, setSignedIn } from './write.ts'
+import { signIn } from './testAccount.ts'
+import { commit } from './write.ts'
 
 beforeEach(async () => {
-  setSignedIn(false)
   await db.delete()
   await db.open()
 })
@@ -17,7 +17,7 @@ test('signed out, nothing is queued', async () => {
 })
 
 test('signed in, the change and its outbox row are saved together or not at all', async () => {
-  setSignedIn(true)
+  await signIn()
   await setSetting('rest_on', '2026-12-07')
   expect(await db.outbox.toArray()).toMatchObject([{ table: 'profile', op: 'update', patch: { rest_on: '2026-12-07' } }])
 
@@ -35,4 +35,12 @@ test('today follows the day start hour, 4 am unless changed', async () => {
   expect(await today(oneAm)).toBe('2026-12-07')
   await setSetting('day_start_hour', 0)
   expect(await today(oneAm)).toBe('2026-12-08')
+})
+
+test('after a reload, a signed-in device still queues, before any session is restored', async () => {
+  await signIn()
+  db.close()
+  await db.open()
+  await setSetting('rest_on', '2026-12-07')
+  expect(await db.outbox.count()).toBe(1)
 })

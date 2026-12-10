@@ -2,14 +2,13 @@ import { beforeEach, expect, test } from 'vitest'
 import { addDays, localDay } from '../lib/repeats.ts'
 import { db } from './db.ts'
 import { deviceTimeZone, setDayStart, today } from './today.ts'
-import { setSignedIn } from './write.ts'
+import { signIn } from './testAccount.ts'
 
 // Local times, so the test means the same in any time zone. The date avoids clock changes.
 const at = (day: number, hour: number) => new Date(2026, 11, day, hour, 0)
 const dec = (day: number) => `2026-12-${String(day).padStart(2, '0')}`
 
 beforeEach(async () => {
-  setSignedIn(false)
   await db.delete()
   await db.open()
 })
@@ -40,7 +39,7 @@ test('an earlier start moves today forward at once', async () => {
 })
 
 test('the setting is queued for the profile, and the held hour is not', async () => {
-  setSignedIn(true)
+  await signIn()
   await setDayStart(6, at(8, 5))
   expect((await db.outbox.toArray()).map(o => o.patch)).toEqual([{ day_start_hour: 6 }])
 })
