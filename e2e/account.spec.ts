@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { button, captureField, comeBack } from './helpers.ts'
 import { idb, seed, task } from './idb.ts'
 import { litCount } from './lit.ts'
-import { fakeSupabase, goodCode, user } from './supabase.ts'
+import { fakeSupabase, goodCode, signIn, user } from './supabase.ts'
 
 // The fake server answers requests from the page, which a service worker would hide.
 test.use({ serviceWorkers: 'block' })
@@ -17,15 +17,6 @@ async function start(page: Page) {
   const server = await fakeSupabase(page)
   await seed(page, '#/settings', { tasks: [task(1, { title: 'call mom' })] })
   return server
-}
-
-async function signIn(page: Page) {
-  await field(page, 'Email').fill(user.email)
-  await button(page, 'Send code').click()
-  await field(page, 'Code from the email').fill(goodCode)
-  await button(page, 'Sign in').click()
-  await expect(signedIn(page)).toBeVisible()
-  await expect(synced(page)).toBeVisible()
 }
 
 test('signing in takes an email and a code, and uploads what is on the device', async ({ page }) => {

@@ -4,13 +4,16 @@ import { db } from '../data/db.ts'
 import { getLocal, setLocal } from '../data/local.ts'
 import { addTask, setKind, type Saved } from '../data/tasks.ts'
 import { today } from '../data/today.ts'
+import { canTranscribe, transcribe } from '../data/voice.ts'
 import { KINDS, type Kind } from '../lib/capture.ts'
 import { readAdd } from './addParam.ts'
 import { Choices } from './Choices.tsx'
 import { ruleText } from './format.ts'
 import { Mic } from './icons.tsx'
+import { canRecord, record } from './recorder.ts'
 import { ASKING_MS, listen, recognizerClass, START_MS } from './speech.ts'
 import { useLinger } from './useLinger.ts'
+import { voiceLayer } from './voice.ts'
 
 const CHOICE_MS = 8000
 const report = (error: unknown) => console.error(error)
@@ -47,12 +50,13 @@ export function Capture({ onTyping, onSaved, focus }: Props) {
   const [offer, setOffer] = useState<Offer | null>(null)
   const [said, setSaid] = useState('')
   const [note, setNote] = useState('')
-  const [listening, setListening] = useState(false)
+  // What the mic is doing. `listening` is the browser's own speech; the others are layer 3.
+  const [voice, setVoice] = useState<'listening' | 'recording' | 'writing' | null>(null)
   const field = useRef<HTMLInputElement>(null)
-  const session = useRef<ReturnType<typeof listen> | null>(null)
+  const session = useRef<{ stop(): void; cancel(): void } | null>(null)
   const queue = useRef(Promise.resolve())
   const latest = useRef<Offer | null>(null)
-  const starting = useRef(false)
+  const speaking = useRef(false)
 
   // Read once, then leave the URL, so a reload doesn't fill the field again.
   useEffect(() => {
@@ -114,31 +118,66 @@ export function Capture({ onTyping, onSaved, focus }: Props) {
     })
   }
 
-  const speak = async () => {
-    if (listening) return session.current?.stop()
-    if (starting.current) return
-    starting.current = true
-    setNote('')
-    const Class = recognizerClass()
-    // Offline is temporary, so don't try and don't remember anything.
-    if (!Class || !navigator.onLine || await getLocal('speech_failed')) {
-      starting.current = false
-      field.current?.focus()
-      return setNote(copy.capture.useDictation)
-    }
-    setListening(true)
-    const current = listen(Class, copy.locale, await micAsking() ? ASKING_MS : START_MS)
+  // Spoken words go into the field for a look before Add.
+  const put = (words: string) => setText(before => (before.trim() ? `${before.trim()} ${words}` : words))
+
+  const dictation = () => {
+    field.current?.focus()
+    setNote(copy.capture.useDictation)
+  }
+
+  const browserSpeech = async (Class: NonNullable<ReturnType<typeof recognizerClass>>) => {
+    const asking = await micAsking()
+    const current = listen(Class, copy.locale, asking ? ASKING_MS : START_MS)
     session.current = current
-    starting.current = false
+    setVoice('listening')
     const heard = await current.done
-    setListening(false)
-    if (heard.kind === 'text') setText(before => (before.trim() ? `${before.trim()} ${heard.text}` : heard.text))
+    if (heard.kind === 'text') put(heard.text)
     if (heard.kind === 'nothing') setNote(copy.capture.nothingHeard)
     if (heard.kind === 'blocked') setNote(copy.capture.micBlocked)
     if (heard.kind === 'no-network') setNote(copy.capture.useDictation)
-    if (heard.kind === 'unavailable') {
-      setNote(copy.capture.useDictation)
-      await setLocal('speech_failed', true)
+    return heard.kind
+  }
+
+  const cloudSpeech = async () => {
+    const current = record()
+    session.current = current
+    setVoice('recording')
+    const recorded = await current.done
+    if (recorded.kind === 'nothing') setNote(copy.capture.nothingHeard)
+    if (recorded.kind === 'blocked') setNote(copy.capture.micBlocked)
+    if (recorded.kind === 'unavailable') dictation()
+    if (recorded.kind !== 'clip') return
+    setVoice('writing')
+    const written = await transcribe(recorded.clip, copy.locale)
+    if (written.kind === 'text') put(written.text)
+    if (written.kind === 'nothing') setNote(copy.capture.nothingHeard)
+    if (written.kind === 'cap') setNote(copy.capture.noClips)
+    if (written.kind === 'unreachable') setNote(copy.capture.useDictation)
+  }
+
+  const speak = async () => {
+    if (voice === 'listening' || voice === 'recording') return session.current?.stop()
+    if (speaking.current) return
+    speaking.current = true
+    setNote('')
+    try {
+      const Class = recognizerClass()
+      const device = {
+        online: navigator.onLine, recognizer: !!Class, speechFailed: await getLocal('speech_failed'),
+        signedIn: await canTranscribe(), recorder: canRecord(),
+      }
+      let layer = voiceLayer(device)
+      if (layer === 'browser' && await browserSpeech(Class!) === 'unavailable') {
+        await setLocal('speech_failed', true)
+        // The same tap carries on with the cloud, where there is one.
+        layer = voiceLayer({ ...device, speechFailed: true })
+      }
+      if (layer === 'cloud') await cloudSpeech()
+      if (layer === 'dictation') dictation()
+    } finally {
+      speaking.current = false
+      setVoice(null)
     }
   }
 
@@ -151,7 +190,7 @@ export function Capture({ onTyping, onSaved, focus }: Props) {
           <Choices label={copy.capture.howOften} options={KINDS} names={copy.kinds} selected={offer.kind} onPick={pick} keepFocus />
         </div>
       )}
-      <p className="capture-note small" role="status">{listening ? copy.capture.listening : note}</p>
+      <p className="capture-note small" role="status">{voice ? copy.capture[voice] : note}</p>
       <form className="capture" onSubmit={submit}>
         <input
           ref={field} type="text" value={text} maxLength={300} enterKeyHint="done" autoComplete="off"
@@ -162,8 +201,8 @@ export function Capture({ onTyping, onSaved, focus }: Props) {
           <button type="submit" className="add" onMouseDown={event => event.preventDefault()}>{copy.capture.add}</button>
         )}
         <button
-          type="button" className="mic" data-listening={listening || undefined}
-          aria-label={listening ? copy.capture.stopMic : copy.capture.mic}
+          type="button" className="mic" data-listening={voice === 'listening' || voice === 'recording' || undefined}
+          aria-label={voice === 'listening' || voice === 'recording' ? copy.capture.stopMic : copy.capture.mic}
           onClick={() => { speak().catch(report) }}
         >
           <Mic />
