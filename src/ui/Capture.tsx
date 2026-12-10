@@ -52,7 +52,9 @@ export function Capture({ onTyping, onSaved, focus }: Props) {
   const [said, setSaid] = useState('')
   const [note, setNote] = useState('')
   // What the mic is doing. `listening` is the browser's own speech; the others are layer 3.
-  const [voice, setVoice] = useState<'listening' | 'recording' | 'writing' | null>(null)
+  const [voice, setVoice] = useState<'opening' | 'listening' | 'recording' | 'writing' | null>(null)
+  // While the mic is opening, the mic button already stops it.
+  const hearing = voice === 'opening' || voice === 'listening' || voice === 'recording'
   const field = useRef<HTMLInputElement>(null)
   const session = useRef<{ stop(): void; cancel(): void } | null>(null)
   const queue = useRef(Promise.resolve())
@@ -142,9 +144,10 @@ export function Capture({ onTyping, onSaved, focus }: Props) {
   }
 
   const cloudSpeech = async () => {
-    const current = record()
+    // "Recording" shows once the mic is really open, so the first words aren't lost to a slow start.
+    const current = record(() => setVoice('recording'))
     session.current = current
-    setVoice('recording')
+    setVoice('opening')
     const recorded = await current.done
     if (recorded.kind === 'nothing') setNote(copy.capture.nothingHeard)
     if (recorded.kind === 'blocked') setNote(copy.capture.micBlocked)
@@ -159,7 +162,7 @@ export function Capture({ onTyping, onSaved, focus }: Props) {
   }
 
   const speak = async () => {
-    if (voice === 'listening' || voice === 'recording') return session.current?.stop()
+    if (hearing) return session.current?.stop()
     if (speaking.current) return
     speaking.current = true
     setNote('')
@@ -192,7 +195,7 @@ export function Capture({ onTyping, onSaved, focus }: Props) {
           <Choices label={copy.capture.howOften} options={KINDS} names={copy.kinds} selected={offer.kind} onPick={pick} keepFocus />
         </div>
       )}
-      <p className="capture-note small" role="status">{voice ? copy.capture[voice] : note}</p>
+      <p className="capture-note small" role="status">{voice === 'opening' ? '' : voice ? copy.capture[voice] : note}</p>
       <form className="capture" onSubmit={submit}>
         <input
           ref={field} type="text" value={text} maxLength={300} enterKeyHint="done" autoComplete="off"
@@ -203,8 +206,8 @@ export function Capture({ onTyping, onSaved, focus }: Props) {
           <button type="submit" className="add" onMouseDown={event => event.preventDefault()}>{copy.capture.add}</button>
         )}
         <button
-          type="button" className="mic" data-listening={voice === 'listening' || voice === 'recording' || undefined}
-          aria-label={voice === 'listening' || voice === 'recording' ? copy.capture.stopMic : copy.capture.mic}
+          type="button" className="mic" data-listening={hearing || undefined}
+          aria-label={hearing ? copy.capture.stopMic : copy.capture.mic}
           onClick={() => { speak().catch(report) }}
         >
           <Mic />
