@@ -1,5 +1,6 @@
 // What Now reads and writes. Check-in state and Doing stay on the device; only task and profile fields sync.
 import { currentCheckin } from './checkins.ts'
+import { countEvent } from './counts.ts'
 import { db } from './db.ts'
 import { getLocal, setLocal } from './local.ts'
 import { getSetting, setSetting } from './settings.ts'
@@ -33,8 +34,11 @@ export function passOver(taskIds: string[], today: string, now: Date = new Date(
 /** Synced as `rest_on`, because the server sends the nudge. Null ends the rest day. */
 export const setRestDay = (day: string | null) => setSetting('rest_on', day)
 
-export const startDoing = (taskId: string, minutes: number, now: Date = new Date()) =>
-  setLocal('doing', { task_id: taskId, started_at: now.toISOString(), minutes })
+/** Any Start: a suggestion, the avoid offer, or a rest day. */
+export async function startDoing(taskId: string, minutes: number, now: Date = new Date()): Promise<void> {
+  await setLocal('doing', { task_id: taskId, started_at: now.toISOString(), minutes })
+  countEvent('started')
+}
 
 export const stopDoing = () => setLocal('doing', null)
 

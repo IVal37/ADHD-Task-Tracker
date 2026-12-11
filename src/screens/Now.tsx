@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { copy } from '../copy.ts'
+import { couldntSave } from '../ui/saveNote.ts'
 import { clearCheckin, markOffered, resumeAvoiding, startAvoiding, stopAvoiding } from '../data/checkins.ts'
 import { loadNow, passOver, setRestDay, startDoing, takeStopped } from '../data/now.ts'
 import { editTask, notToday, undoNotToday } from '../data/tasks.ts'
@@ -10,7 +11,8 @@ import { AvoidLine, AvoidOffer } from '../ui/Avoiding.tsx'
 import { AvoidPicker } from '../ui/AvoidPicker.tsx'
 import { CheckIn } from '../ui/CheckIn.tsx'
 import { Door } from '../ui/Door.tsx'
-import { enterDoing } from '../ui/doingRoute.ts'
+import { enterDoing, takeFinished } from '../ui/doingRoute.ts'
+import { focusArrival } from '../ui/useArrival.ts'
 import { detailText } from '../ui/format.ts'
 import { useLinger } from '../ui/useLinger.ts'
 import { useLive } from '../ui/useLive.ts'
@@ -18,7 +20,8 @@ import { useReturns } from '../ui/useReturns.ts'
 
 const UNDO_MS = 4000
 const EXTRA_MINUTES = 2 // the avoid offer
-const report = (error: unknown) => console.error(error)
+// A write that didn't go through says so, in the one shared line.
+const report = couldntSave
 
 type Task = { id: string; title: string; minutes: number | null; effort: number | null; first_step: string | null }
 type PutOff = { title: string; undo: () => Promise<unknown> }
@@ -37,6 +40,13 @@ export function Now({ today, dim }: { today: string; dim: boolean }) {
   )
   const data = useLive(query)
   const [note, setNote] = useState('')
+  // Said to a screen reader only: the screen already shows Done today. Set once the screen is
+  // there, because a live region that arrives already filled is not read out.
+  const said = useRef<HTMLParagraphElement>(null)
+  const loaded = !!data
+  useEffect(() => {
+    if (loaded && said.current && takeFinished()) said.current.textContent = copy.now.finished
+  }, [loaded])
   const [picking, setPicking] = useState(false)
   const [putOff, setPutOff] = useState<PutOff | null>(null)
   const id = useId()
@@ -58,7 +68,7 @@ export function Now({ today, dim }: { today: string; dim: boolean }) {
   }, [])
 
   const heading = <h1 className="visually-hidden">{copy.now.screenName}</h1>
-  if (!data) return <main className="screen now">{heading}</main>
+  if (!data) return <main className="screen now" aria-busy="true">{heading}</main>
 
   const view = nowView(data.tasks, data.session, data.restOn, today)
   const done = doneToday(data.tasks, today, deviceTimeZone(), data.dayStartHour).length
@@ -112,6 +122,7 @@ export function Now({ today, dim }: { today: string; dim: boolean }) {
       <div className="now-top">
         {done > 0 && <p className="quiet small">{copy.list.doneToday(done)}</p>}
         <p className="small" role="status">{note}</p>
+        <p ref={said} className="visually-hidden" role="status" />
       </div>
 
       {view.kind === 'empty' && <p className="screen-body">{copy.now.empty}</p>}
@@ -139,7 +150,7 @@ export function Now({ today, dim }: { today: string; dim: boolean }) {
           <AvoidPicker
             tasks={avoidChoices(data.tasks, today)}
             onPick={taskId => { setPicking(false); startAvoiding(taskId).catch(report) }}
-            onBack={() => setPicking(false)}
+            onBack={() => { setPicking(false); focusArrival() }}
           />
         </Door>
       )}

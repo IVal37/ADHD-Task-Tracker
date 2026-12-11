@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { copy } from '../copy.ts'
+import { couldntSave } from '../ui/saveNote.ts'
+import { UpdateLine } from '../ui/UpdateLine.tsx'
 import { loadList } from '../data/list.ts'
 import { deleteRepeat, restoreRepeat } from '../data/repeats.ts'
 import type { RepeatRow } from '../data/types.ts'
@@ -10,7 +12,8 @@ import { RepeatItem } from '../ui/RepeatItem.tsx'
 import { SettingsLink } from '../ui/SettingsLink.tsx'
 import { useLive } from '../ui/useLive.ts'
 
-const report = (error: unknown) => console.error(error)
+// A write that didn't go through says so, in the one shared line.
+const report = couldntSave
 
 export function Repeats({ today }: { today: string }) {
   const data = useLive(loadList)
@@ -41,8 +44,9 @@ export function Repeats({ today }: { today: string }) {
 
   return (
     <main className="screen list">
-      <SettingsLink />
       <h1 className="visually-hidden">{copy.repeats.screenName}</h1>
+      <SettingsLink />
+      <UpdateLine />
       {ready && groups.length === 0 && (
         <div className="screen-body stack quiet">
           <p>{copy.repeats.empty}</p>

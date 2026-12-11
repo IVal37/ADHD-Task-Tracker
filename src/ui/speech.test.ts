@@ -20,6 +20,17 @@ test('words come back as text', async () => {
   expect(await done).toEqual({ kind: 'text', text: 'call mom' })
 })
 
+test('says it is listening only once the browser has really started', async () => {
+  const onStart = vi.fn()
+  const { done } = listen(Fake, 'en-US', START_MS, onStart)
+  await vi.advanceTimersByTimeAsync(START_MS - 1)
+  expect(onStart).not.toHaveBeenCalled()
+  r.onstart!()
+  expect(onStart).toHaveBeenCalledTimes(1)
+  r.onend!()
+  await done
+})
+
 test('no start event within 2 seconds means this device cannot', async () => {
   const { done } = listen(Fake, 'en-US')
   await vi.advanceTimersByTimeAsync(START_MS)

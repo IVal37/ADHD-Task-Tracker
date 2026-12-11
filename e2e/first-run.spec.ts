@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import { button, captureField, la } from './helpers.ts'
-import { databaseReady, idb, task } from './idb.ts'
+import { databaseReady, idb, repeat, task } from './idb.ts'
+import { litCount } from './lit.ts'
+import { fakeSupabase, goodCode, user } from './supabase.ts'
 
 test.use({ timezoneId: 'America/Los_Angeles' })
 
@@ -98,5 +100,55 @@ test.describe('on an iPhone', () => {
     await fresh(page)
     await expect(thought(page)).toBeVisible()
     await expect(install(page)).toHaveCount(0)
+  })
+})
+
+test.describe('someone who already has an account', () => {
+  test.use({ serviceWorkers: 'block' })
+
+  const signInHere = async (page: Page) => {
+    await button(page, 'Sign in').click()
+    await page.getByRole('textbox', { name: 'Email', exact: true }).fill(user.email)
+    await button(page, 'Send code').click()
+    await page.getByRole('textbox', { name: 'Code from the email' }).fill(goodCode)
+    await button(page, 'Sign in').click()
+  }
+
+  test('signs in from the first question and lands on Now with their tasks, and nothing doubled', async ({ page }) => {
+    const server = await fakeSupabase(page)
+    server.rows.repeats = [repeat(1, { title: 'Take meds', starts_on: '2026-12-01' })]
+    server.rows.tasks = [task(1, { title: 'Email landlord' })]
+    await fresh(page)
+    await expect(thought(page)).toBeVisible()
+    await signInHere(page)
+
+    await expect(page).toHaveURL(/#\/now$/)
+    await expect(page.getByRole('navigation')).toBeVisible()
+    await page.getByRole('link', { name: 'List' }).click()
+    await expect(page.getByRole('checkbox', { name: 'Email landlord' })).toBeVisible()
+    await expect(page.getByRole('checkbox', { name: 'Take meds' })).toBeVisible()
+    expect((await idb(page, 'repeats')).map(r => r.title)).toEqual(['Take meds'])
+    await page.reload()
+    await expect(thought(page)).toHaveCount(0)
+  })
+
+  test('a new account carries on with the first question', async ({ page }) => {
+    await fakeSupabase(page)
+    await fresh(page)
+    await signInHere(page)
+    await expect(thought(page)).toBeVisible()
+    await expect(button(page, 'Sign in')).toHaveCount(0)
+    await captureField(page).fill('return shoes')
+    await button(page, 'Add').click()
+    await expect(comeBack(page)).toBeVisible()
+  })
+
+  test('Back returns to the question, and Sign in is not lit', async ({ page }) => {
+    await fakeSupabase(page)
+    await fresh(page)
+    await button(page, 'Sign in').click()
+    expect(await litCount(page)).toBe(0)
+    await button(page, 'Back').click()
+    await expect(thought(page)).toBeVisible()
   })
 })

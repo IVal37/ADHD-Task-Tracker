@@ -2,10 +2,14 @@
 // lower contrast, with the sizes from SPEC 5. Set SCREENSHOT_DIR to also save phone screenshots.
 import { expect, test, type Page } from '@playwright/test'
 import { button, captureField, door, finishLit, la, openNow, startLit } from './helpers.ts'
-import { task } from './idb.ts'
+import { open, repeat, seed, task } from './idb.ts'
+import { expectNoAxe } from './axe.ts'
 import { litCount } from './lit.ts'
+import { fakeSupabase, signIn } from './supabase.ts'
 
 test.use({ timezoneId: 'America/Los_Angeles' })
+// Each state is scanned by axe in four palettes, which takes a while.
+test.slow()
 
 const list = [
   task(1, { title: 'Refill meds', important: true, effort: 1, minutes: 5 }),
@@ -16,16 +20,34 @@ const list = [
   task(6, { title: 'Find the warranty for the dishwasher and send it to the building manager' }),
 ]
 
+// The system's scheme, and a theme chosen in Settings that may go against it.
+const looks = [
+  { scheme: 'light', theme: '' }, { scheme: 'dark', theme: '' },
+  { scheme: 'dark', theme: 'day' }, { scheme: 'light', theme: 'dusk' },
+] as const
+
+const setLook = (page: Page, theme: string, contrast: string) => page.evaluate(([t, c]) => {
+  const root = document.documentElement
+  if (t) root.dataset.theme = t
+  else delete root.dataset.theme
+  if (c) root.dataset.contrast = c
+  else delete root.dataset.contrast
+}, [theme, contrast])
+
 async function state(page: Page, name: string, lit: 0 | 1) {
-  for (const scheme of ['light', 'dark'] as const) {
+  await expectNoAxe(page, name)
+  for (const { scheme, theme } of looks) {
     await page.emulateMedia({ colorScheme: scheme })
     for (const contrast of ['', 'lower']) {
-      await page.evaluate(c => { document.documentElement.dataset.contrast = c }, contrast)
-      expect(await litCount(page), `${name}, ${scheme} ${contrast}`).toBe(lit)
+      await setLook(page, theme, contrast)
+      const look = `${name}, ${scheme} ${theme} ${contrast}`
+      expect(await litCount(page), look).toBe(lit)
+      // A chosen theme has the same colours as the system's, so each palette is checked once.
+      if (!theme && (contrast || scheme === 'dark')) await expectNoAxe(page, look, 'color-contrast')
     }
-    await page.evaluate(() => { delete document.documentElement.dataset.contrast })
+    await setLook(page, '', '')
     const dir = process.env.SCREENSHOT_DIR
-    if (dir && test.info().project.name === 'phone') {
+    if (dir && !theme && test.info().project.name === 'phone') {
       await page.screenshot({ path: `${dir}/${name}-${scheme === 'light' ? 'day' : 'dusk'}.png` })
     }
   }
@@ -149,5 +171,67 @@ test.describe('first run on an iPhone', () => {
     await page.goto('#/now')
     await expect(button(page, 'Continue in browser')).toBeVisible()
     await state(page, 'first-install', 0)
+  })
+})
+
+test.describe('List, Repeats and Settings: nothing lit at rest', () => {
+  test.use({ serviceWorkers: 'block' })
+  const rules = [
+    repeat(1, { title: 'Take meds', starts_on: '2026-12-01' }),
+    repeat(2, { title: 'Trash', freq: 'weekly', weekdays: [4], starts_on: '2026-12-03' }),
+  ]
+
+  test('List', async ({ page }) => {
+    await page.clock.install({ time: la('2026-12-08T09:00') })
+    await seed(page, '#/list', { tasks: list, repeats: rules })
+    await expect(page.getByRole('checkbox', { name: 'Refill meds' })).toBeVisible()
+    await state(page, 'list', 0)
+    await page.getByRole('button', { name: 'Email landlord', exact: true }).click()
+    await expect(page.getByRole('textbox', { name: 'First step' })).toBeVisible()
+    await state(page, 'list-open', 0)
+    await page.getByRole('button', { name: 'Take meds', exact: true }).click()
+    await state(page, 'list-open-copy', 0)
+    await page.getByRole('checkbox', { name: 'Dishes' }).check()
+    await expect(button(page, 'Undo')).toBeVisible()
+    await state(page, 'list-undo', 0)
+    await page.clock.runFor(4500)
+    await page.getByRole('button', { name: 'Done today: 1' }).click()
+    await state(page, 'list-done-today', 0)
+    await captureField(page).fill('something')
+    await state(page, 'list-typing', 1)
+  })
+
+  test('Repeats', async ({ page }) => {
+    await page.clock.install({ time: la('2026-12-08T09:00') })
+    await seed(page, '#/repeats', { repeats: rules })
+    await expect(page.getByRole('button', { name: /Trash/ })).toBeVisible()
+    await state(page, 'repeats', 0)
+    await page.getByRole('button', { name: /Trash/ }).click()
+    await expect(page.getByRole('textbox', { name: 'Name' })).toBeVisible()
+    await state(page, 'repeats-open', 0)
+  })
+
+  test('Repeats, empty', async ({ page }) => {
+    await open(page, '#/repeats')
+    await expect(page.getByText('Nothing repeats yet.')).toBeVisible()
+    await state(page, 'repeats-empty', 0)
+  })
+
+  test('Settings, signed out and in', async ({ page }) => {
+    await fakeSupabase(page)
+    await open(page, '#/settings')
+    await state(page, 'settings', 0)
+    await signIn(page)
+    await state(page, 'settings-signed-in', 0)
+    await button(page, 'Delete account').click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await state(page, 'settings-delete', 0)
+  })
+
+  test('first run, signing in', async ({ page }) => {
+    await fakeSupabase(page)
+    await page.goto('#/now')
+    await button(page, 'Sign in').click()
+    await state(page, 'first-sign-in', 0)
   })
 })

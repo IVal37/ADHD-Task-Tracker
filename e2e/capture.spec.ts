@@ -116,7 +116,7 @@ test('the manifest offers sharing and a shortcut', async ({ page, request }) => 
   expect(manifest.shortcuts).toMatchObject([{ name: 'Add a thought', url: './?add=' }])
 })
 
-type Mode = 'words' | 'silent' | 'no-speech'
+type Mode = 'words' | 'silent' | 'no-speech' | 'started'
 
 async function fakeSpeech(page: Page, mode: Mode) {
   await page.context().grantPermissions(['microphone'])
@@ -132,6 +132,7 @@ async function fakeSpeech(page: Page, mode: Mode) {
         if (mode === 'silent') return
         queueMicrotask(() => {
           this.onstart?.()
+          if (mode === 'started') return // listening, and still waiting for words
           if (mode === 'words') this.onresult?.({ results: [[{ transcript: 'call mom' }]] })
           else this.onerror?.({ error: 'no-speech' })
           this.onend?.()
@@ -159,6 +160,13 @@ test('spoken words go into the field and wait for Add', async ({ page }) => {
   expect(await idb(page, 'tasks')).toHaveLength(0)
 })
 
+test('it says it is listening once the browser has started', async ({ page }) => {
+  await fakeSpeech(page, 'started')
+  await page.goto('#/list')
+  await mic(page).click()
+  await expect(page.getByText('Listening. Tap the mic to stop.')).toBeVisible()
+})
+
 test('hearing nothing says so', async ({ page }) => {
   await fakeSpeech(page, 'no-speech')
   await page.goto('#/list')
@@ -170,7 +178,9 @@ test('speech that never starts is remembered on this device', async ({ page }) =
   await fakeSpeech(page, 'silent')
   await page.goto('#/list')
   await mic(page).click()
-  await expect(page.getByText('Listening. Tap the mic to stop.')).toBeVisible()
+  // Waiting for a start event that never comes: the mic can be stopped, but nothing says it is listening.
+  await expect(page.getByRole('button', { name: 'Stop listening' })).toBeVisible()
+  await expect(page.getByText('Listening. Tap the mic to stop.')).toHaveCount(0)
   await page.clock.runFor(2500)
   await expect(dictation(page)).toBeVisible()
   await page.reload()

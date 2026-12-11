@@ -5,5 +5,6 @@
   "db": { "major_version": 17 },
   "auth": { "email": { "otp_length": 6 } },
   // Cron has no user to sign in as. The function checks a shared secret itself.
-  "functions": { "send-nudges": { "verify_jwt": false } }
+  // Beta counts have no user by design: the function ignores any token it gets.
+  "functions": { "send-nudges": { "verify_jwt": false }, "count": { "verify_jwt": false } }
 }

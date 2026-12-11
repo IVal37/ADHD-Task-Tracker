@@ -1,6 +1,7 @@
 // Preferences about this device only. Like check-ins, they skip commit() and the outbox,
 // and Phase 5's first sign-in must not upload them.
 import type { Section } from '../lib/list.ts'
+import type { Theme } from '../ui/look.ts'
 import { db } from './db.ts'
 
 /** The old day start, still in use until the new one reaches `day`. See today.ts. */
@@ -28,10 +29,19 @@ type Local = {
   pull_cursor: string | null
   /** When this device last pulled, by its own clock. */
   pulled_at: string | null
+  /** Theme and lower contrast belong to the device. Sign-out keeps them. */
+  theme: Theme
+  lower_contrast: boolean
+  /** Beta counts. A random id that is never tied to an account, so sign-out keeps it. */
+  install_id: string | null
+  counts_off: boolean
+  /** Counts not yet sent, by `day|event`. */
+  count_queue: Record<string, number>
 }
 const defaults: Local = {
   folded: [], speech_failed: false, held_day_start: null, doing: null, skipped: null, first_run: null,
   account: null, needs_sign_in: false, pull_cursor: null, pulled_at: null,
+  theme: 'system', lower_contrast: false, install_id: null, counts_off: false, count_queue: {},
 }
 
 export async function getLocal<K extends keyof Local>(key: K): Promise<Local[K]> {

@@ -51,6 +51,23 @@ test.each([
   expect(released).toBe(1)
 })
 
+test('says it is recording only once the mic is open, so no first words are lost', async () => {
+  browser()
+  const onStart = vi.fn()
+  const { done, stop } = record(onStart)
+  expect(onStart).not.toHaveBeenCalled() // the browser is still opening the mic
+  await vi.advanceTimersByTimeAsync(10)
+  expect(onStart).toHaveBeenCalledTimes(1)
+  expect(started).toHaveLength(1)
+  stop()
+  await done
+
+  const cancelled = record(onStart)
+  cancelled.cancel()
+  await cancelled.done
+  expect(onStart).toHaveBeenCalledTimes(1)
+})
+
 test('stops by itself after a minute', async () => {
   browser()
   const { done } = record()

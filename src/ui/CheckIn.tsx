@@ -1,9 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { copy } from '../copy.ts'
+import { couldntSave } from './saveNote.ts'
 import { saveCheckin } from '../data/checkins.ts'
 import type { CheckIn as Answers } from '../lib/suggest.ts'
 
-const report = (error: unknown) => console.error(error)
+// A write that didn't go through says so, in the one shared line.
+const report = couldntSave
 const ASSUMED: Answers = { energy: 2, mood: 'fine', minutes: 20 }
 
 type Props = { today: string; onAnswered: () => void }

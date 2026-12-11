@@ -207,11 +207,15 @@ Shown only on a device with no tasks and no repeats. A reload resumes the step i
 3. "Want any of these to come back by themselves?" Take meds, Dishes, Trash, Laundry, Pay bills. Nothing preselected. **Add these** or **Skip**. Each shows its rule, anchored to today as in 3.1: meds and dishes daily, trash and laundry weekly, bills monthly.
 4. Land on Now. No tour, no account.
 
-From Phase 7, step 2 also has a **Sign in** link, for someone who already has an account. It is not lit, and a build without sync leaves it out. Signing in to an account that holds tasks or repeats ends first run and lands on Now. A new account carries on with step 2.
+From Phase 7, step 2 also has a **Sign in** link, for someone who already has an account. It is not lit, and a build without sync leaves it out. It shows the same email and code form as Settings, in place of the field, with **Back**. Signing in to an account that holds tasks or repeats says "Bringing in your tasks." until the first sync ends, then ends first run and lands on Now. If that sync fails, it lands on Now anyway and the next sync fills it in. A new account carries on with step 2.
 
 ### 3.7 Settings
 
-Account and sync, day start time, daily nudge, theme (system, day, dusk), lower contrast for the lit area, export everything as JSON, delete account. Nothing in Settings is lit. Daily nudge arrives in Phase 6; theme and lower contrast in Phase 7.
+Account and sync, day start time, daily nudge, theme (system, day, dusk), lower contrast for the lit area, beta counts, export everything as JSON, delete account, and links to About, Privacy and Send feedback. Nothing in Settings is lit. Daily nudge arrives in Phase 6; theme, lower contrast, beta counts and the links in Phase 7.
+
+- Theme and lower contrast belong to the device, not the account: they don't sync, aren't exported and stay after sign-out. They apply before the first paint, so the app never flashes the other theme.
+- **Beta counts** is a checkbox, on by default, with one line saying what is counted and a link to Privacy. Turning it off also drops counts not yet sent. A build without sync leaves it out.
+- **Send feedback** opens an email to the address in `copy.ts`.
 
 - Signed out, **Account and sync** takes an email (**Send code**), then the code (**Sign in**). Signed in, it shows the address, whether everything is synced, and **Sign out**.
 - **Sign out** removes the account's tasks, repeats, check-ins and synced settings from the device, and stops nudges to it. What is only about the device stays, and the next open is an empty Now, not first run. If something hasn't synced, it says so in place, with **Stay signed in** and **Sign out anyway**.
@@ -241,6 +245,8 @@ Account and sync, day start time, daily nudge, theme (system, day, dusk), lower 
 - Deploy with GitHub Actions on push to `main`: run `check`, build, publish.
 - Read the Vite `base` from an environment variable: `/<repo>/` at first, `/` once the custom domain is on.
 - Pages has no server routing. Use hash routes: `#/now`, `#/list`, `#/repeats`.
+- `/about` and `/privacy` are static pages built from `about/index.html` and `privacy/index.html`, under the same base (`/<repo>/about/` until the domain is on). The service worker must not answer them with the app. Their prose lives in those files rather than `copy.ts`, so a translation copies the whole page; the app name and feedback address still come from `copy.ts` at build time.
+- **New versions.** A new service worker waits. List, Repeats and Settings then show one quiet line, "A new version is ready.", with **Update**. Never on Now, Doing or first run; never lit. Ignored, the new version arrives when the app is next fully closed.
 - **Connect the custom domain before inviting anyone.** Home-screen installs, local data and push permission are tied to the web address. With the domain in place, changing hosts later is only a DNS change.
 - GitHub does not allow Pages to host commercial software as a service [8]. It is fine for the free beta. Phase 8 moves hosts before charging.
 
@@ -249,7 +255,7 @@ Account and sync, day start time, daily nudge, theme (system, day, dusk), lower 
 - Optional until the user wants sync, cloud voice or the daily nudge. Before that, everything is on the device. A build without `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` has no account section, and one without `VITE_VAPID_PUBLIC_KEY` has no nudge setting.
 - Use a 6-digit emailed code (`signInWithOtp`, then `verifyOtp`), not a magic link. A link opens in Safari, which leaves the installed app signed out.
 - The code only appears if the email templates include `{{ .Token }}`. Edit both the Magic Link and Confirm Signup templates. New free projects can't edit templates on Supabase's built-in email [9], so set up custom SMTP first.
-- On first sign-in, upload everything on the device. Update the profile's time zone from the browser (from Phase 6, kept current after that too). If the account already holds tasks or repeats, its day start and rest day win; a new account takes the device's.
+- On first sign-in, upload everything on the device. Update the profile's time zone from the browser (from Phase 6, kept current after that too). If the account already holds tasks or repeats, its day start, nudge time and rest day win; a new account takes the device's.
 - The project sets the code's length (6 by default, up to 10), so the field accepts 6 to 10 digits.
 - The device remembers which account it syncs with, separately from the session. Writes are queued from the first moment of an open. If a session ends and can't be renewed, local data stays and Settings asks to sign in again, to the same address only.
 - Signing out uses the `local` scope, so other devices stay signed in.
@@ -276,6 +282,7 @@ Account and sync, day start time, daily nudge, theme (system, day, dusk), lower 
 | `transcribe` | Signed-in user | Rejects over 2 MB or not WebM or MP4, then checks the cap with `take_usage` (the plan is read on the server: 60 a month free, 1,000 on Plus), sends audio to a speech API and returns text. Stores nothing. A clip the speech API fails on still counts: there is no giving one back |
 | `send-nudges` | Cron, with a shared secret | Every 5 minutes, claims whoever is due (below), which sets `last_nudged_on`, sends each of their devices an empty web push with `npm:web-push`, and deletes dead subscriptions. Logs only counts |
 | `delete-account` | Signed-in user | Deletes the auth user; everything else cascades |
+| `count` | Anyone, with JWT verification off | Adds beta counts with `add_count`. Ignores any user token. Checks the install id, day, event and number. Logs only how many rows |
 | Paid functions | See LAUNCH.md | Phase 8 only |
 
 Restrict CORS to the app's own addresses, listed comma-separated in the `ALLOWED_ORIGINS` secret. Never log titles, audio or transcripts.
@@ -371,7 +378,18 @@ Done when: voice works from an installed iPhone app and an Android phone; the ca
 
 **Phase 7: beta ready.** Theme and lower contrast from 3.7, accessibility pass, error and empty states, update prompt for new versions, a one-page site at `/about`, privacy page, feedback link, and beta counts.
 **Sign in** from first run (3.6). Today a returning user on a new device has to finish first run before reaching Settings, and any starter repeats ticked on the way appear twice.
-Beta counts: a `count` Edge Function adds one to a (random install id, day, event) row in a new `beta_counts` table that clients can't read. The only events are opened, added, checked in, started, done and avoid mode used. The install id is never linked to an account. Settings has an off switch.
+Beta counts: a `count` Edge Function adds to a (random install id, day, event) row in a new `beta_counts` table that clients can't read. The only events are:
+
+- opened: each open, and each return to the app
+- added: a task saved from the capture field, including first run and Add a thought. Starter repeats don't count
+- checked in: the third answer, or Just pick something
+- started: any Start, including the avoid offer and a rest day
+- done: any completion, from Doing or from List. Unticking doesn't subtract
+- avoid mode used: a task picked in the avoid list. Undo doesn't add another
+
+The day is the user's day (`localDay()`). Counts wait on the device, and go up as totals on open, on return and when back online, so offline use is counted too. The install id is a random id kept on the device: never linked to an account, kept through sign-out, and never sent with a user token (call the function with plain `fetch`, not `functions.invoke`). An iPhone browser tab and the installed app have separate storage, so they count as two installs. Settings has an off switch; counts are on by default and testers are told. Delete the table's rows when the beta ends.
+
+Error states: a browser that won't let the app store anything gets one plain screen saying so; a screen that crashes shows "Something didn't load." with **Reload**; a save that doesn't go through says "Couldn't save that. Try again." in one shared line, where a new message replaces the old one; Account says when the phone is offline.
 Done when: no axe violations; VoiceOver can add, start and finish a task; a first-time user gets to their first Done without help; a returning user signs in from first run and lands on Now with their tasks and no repeat doubled.
 
 **Stop here.** Run the beta in LAUNCH.md. Build Phase 8 only if the numbers say so.
@@ -396,7 +414,7 @@ Done when: no axe violations; VoiceOver can add, start and finish a task; a firs
 | Phase 0 | Create the repo. In Settings, Pages, choose GitHub Actions as the source |
 | Phase 5 | Create a Supabase project. Set up an email provider such as Resend and enter it as custom SMTP. Edit the two email templates. Buy the domain, which the email provider also needs. Check that Email OTP length is 6. Run `npx supabase login`, `npx supabase link`, `npm run db:push` and `npm run functions:deploy`. Set the `ALLOWED_ORIGINS` function secret, and the GitHub repository variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` |
 | Phase 6 | Create a Groq API key with a monthly spending limit, and set it as the `GROQ_API_KEY` secret. Run `npx web-push generate-vapid-keys`. Set the `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (a `mailto:` address) secrets, and the GitHub repository variable `VITE_VAPID_PUBLIC_KEY`. Make a long random string and set it as the `NUDGE_SECRET` secret. In the SQL editor, run `select vault.create_secret('<the string>', 'nudge_secret');` and `select vault.create_secret('https://<ref>.supabase.co', 'project_url');`. Run `npm run db:push` and `npm run functions:deploy`. Test on a real iPhone and a real Android phone |
-| Phase 7 | Point the domain at Pages. Invite testers only after this |
+| Phase 7 | Choose the feedback email address. Review the About and Privacy pages. Before switching addresses, sign in and sync on the old `github.io` install, because local data is tied to the address. Point the domain at Pages and turn on Enforce HTTPS. Add the domain to the `ALLOWED_ORIGINS` secret. Run `npm run db:push` and `npm run functions:deploy`. Test VoiceOver on a real iPhone, and watch a first-time user reach Done. Invite testers only after this |
 
 ## Sources
 

@@ -15,7 +15,8 @@ const type = () =>
 
 export const canRecord = () => !!type() && !!navigator.mediaDevices?.getUserMedia
 
-export function record() {
+/** `onStart` runs once the mic is open and recording, which can be a moment after the tap. */
+export function record(onStart?: () => void) {
   let recorder: MediaRecorder | undefined
   let ending: 'stop' | 'cancel' | null = null
   const end = (how: 'stop' | 'cancel') => {
@@ -45,6 +46,7 @@ export function record() {
         current.onstop = () => stopped()
         current.onerror = () => failed(new Error('recording failed'))
         current.start()
+        onStart?.()
         timer = setTimeout(() => end('stop'), MAX_MS)
       })
       if ((ending as string | null) === 'cancel') return { kind: 'cancelled' }

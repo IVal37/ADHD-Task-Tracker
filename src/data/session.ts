@@ -26,12 +26,24 @@ export async function connect(): Promise<Remote | null> {
 }
 
 let running: Promise<void> | null = null
+let again: Promise<void> | null = null
 
-/** Flush, then pull. Calls made while one is running share it. */
+/**
+ * Flush, then pull. A call made while one is running may bring news that one has already read
+ * past, such as a change on another device, so one more sync follows it. Calls made meanwhile
+ * share that one.
+ */
 export async function syncNow(): Promise<void> {
   // Signed out, there is nothing to wait for, so don't queue behind another tab either.
   if (!await getLocal('account')) return
-  running ??= exclusive(async () => {
+  if (running) {
+    again ??= running.catch(() => {}).then(() => {
+      again = null
+      return syncNow()
+    })
+    return again
+  }
+  running = exclusive(async () => {
     const remote = await connect()
     if (!remote) return
     await flush(remote)
@@ -86,9 +98,13 @@ export async function sendCode(email: string): Promise<'sent' | 'wait' | 'unreac
   return error.status === 429 ? 'wait' : 'unreachable'
 }
 
-export async function signInWithCode(
-  email: string, token: string,
-): Promise<'ok' | 'wrong' | 'other-account' | 'unreachable'> {
+/**
+ * `'new'` is an account that held no tasks or repeats before this device joined it. First run
+ * carries on for one; an account with tasks ends it.
+ */
+export type SignInResult = 'ok' | 'new' | 'wrong' | 'other-account' | 'unreachable'
+
+export async function signInWithCode(email: string, token: string): Promise<SignInResult> {
   const client = await supabase()
   const { data, error } = await client.auth.verifyOtp({ email, token, type: 'email' })
   if (error) return isOffline(error) ? 'unreachable' : 'wrong'
@@ -99,16 +115,17 @@ export async function signInWithCode(
     await leave()
     return 'other-account'
   }
+  let isNew = false
   try {
     if (account) await setLocal('needs_sign_in', false)
-    else await exclusive(() => adopt(supabaseRemote(client, userId), { user_id: userId, email }))
+    else ({ isNew } = await exclusive(() => adopt(supabaseRemote(client, userId), { user_id: userId, email })))
   } catch (failed) {
     report(failed)
     await leave()
     return 'unreachable'
   }
   syncAndRefresh().catch(report)
-  return 'ok'
+  return isNew ? 'new' : 'ok'
 }
 
 /** Sends what is waiting, then clears this device. Unless `anyway`, stops if something can't be sent. */

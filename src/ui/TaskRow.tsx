@@ -4,6 +4,7 @@ import type { TaskRow as Task } from '../data/types.ts'
 import { rowWhen } from '../lib/when.ts'
 import { whenText } from './format.ts'
 import { Check } from './icons.tsx'
+import { useKeepFocus } from './useKeepFocus.ts'
 import { useLinger } from './useLinger.ts'
 
 const UNDO_MS = 4000
@@ -27,6 +28,7 @@ export function TaskRow({ task, today, open, leaving, onDone, onUndo, onGone, on
   const linger = useLinger(UNDO_MS, leaving ? onGone : undefined)
   const undo = useRef<HTMLButtonElement>(null)
   const row = useRef<HTMLLIElement>(null)
+  useKeepFocus(row)
   const when = rowWhen(task, today)
   const done = leaving?.why === 'done'
   // The button that was pressed is gone, so focus moves to Undo.

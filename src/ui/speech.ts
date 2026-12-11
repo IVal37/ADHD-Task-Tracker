@@ -36,7 +36,8 @@ const ERRORS: Record<string, Heard['kind']> = {
   'audio-capture': 'unavailable', 'language-not-supported': 'unavailable', network: 'no-network', aborted: 'cancelled',
 }
 
-export function listen(Class: RecognizerClass, lang: string, startMs = START_MS) {
+/** `onStart` runs on the browser's start event: only then is it really listening. */
+export function listen(Class: RecognizerClass, lang: string, startMs = START_MS, onStart?: () => void) {
   let finish: (heard: Heard) => void = () => {}
   let recognizer: Recognizer | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -53,7 +54,10 @@ export function listen(Class: RecognizerClass, lang: string, startMs = START_MS)
     r.lang = lang
     r.interimResults = false
     r.continuous = false
-    r.onstart = () => clearTimeout(timer)
+    r.onstart = () => {
+      clearTimeout(timer)
+      onStart?.()
+    }
     r.onresult = event => {
       const text = Array.from(event.results, result => result[0].transcript).join(' ').trim()
       finish(text ? { kind: 'text', text } : { kind: 'nothing' })

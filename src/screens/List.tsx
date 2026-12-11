@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { copy } from '../copy.ts'
+import { couldntSave } from '../ui/saveNote.ts'
+import { UpdateLine } from '../ui/UpdateLine.tsx'
 import { loadList } from '../data/list.ts'
 import { setLocal } from '../data/local.ts'
 import { completeTask, notNeeded, notToday, reopenTask, setKind, undoNotToday } from '../data/tasks.ts'
@@ -12,7 +14,8 @@ import { RowEditor } from '../ui/RowEditor.tsx'
 import { TaskRow, type Leaving } from '../ui/TaskRow.tsx'
 import { useLive } from '../ui/useLive.ts'
 
-const report = (error: unknown) => console.error(error)
+// A write that didn't go through says so, in the one shared line.
+const report = couldntSave
 const toggled = <T,>(list: readonly T[], item: T) =>
   list.includes(item) ? list.filter(x => x !== item) : [...list, item]
 
@@ -60,6 +63,7 @@ export function List({ today }: { today: string }) {
 
   return (
     <main className="screen list">
+      <h1 className="visually-hidden">{copy.list.screenName}</h1>
       <header className="list-head">
         {done.length > 0 && (
           <button type="button" className="strong" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>
@@ -68,7 +72,7 @@ export function List({ today }: { today: string }) {
         )}
         <a className="link quiet small" href="#/settings">{copy.settings}</a>
       </header>
-      <h1 className="visually-hidden">{copy.list.screenName}</h1>
+      <UpdateLine />
 
       {showDone && done.length > 0 && (
         <ul className="band" aria-label={copy.list.doneToday(done.length)}>

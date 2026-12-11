@@ -7,6 +7,9 @@ const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 
 export const hasProject = !!(url && key)
 
+/** For the one call made without the library: beta counts, which must never carry a session. */
+export const project = { url: url ?? '', key: key ?? '' }
+
 let loading: Promise<SupabaseClient> | null = null
 
 export function supabase(): Promise<SupabaseClient> {

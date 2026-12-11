@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { open, repeat, seed, task } from './idb.ts'
+import { expectNoAxe } from './axe.ts'
 import { litCount } from './lit.ts'
 
 const screens = [
@@ -16,7 +17,7 @@ for (const s of screens) {
   test(`${s.hash} shows ${s.name} and marks its tab`, async ({ page }) => {
     await page.goto(s.hash)
     await expect(page.getByRole('heading', { level: 1, name: s.name, includeHidden: true })).toBeAttached()
-    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(['Now', 'List', 'Repeats'])
+    await expect(page.getByRole('navigation', { name: 'Screens' }).getByRole('link')).toHaveText(['Now', 'List', 'Repeats'])
     await expect(page.locator('.tabs [aria-current="page"]')).toHaveText(s.tab)
     expect(await litCount(page), 'nothing is lit at rest').toBe(0)
   })
@@ -38,7 +39,7 @@ test('Settings is a link on List and Repeats, with a way back', async ({ page })
     await expect(page).toHaveURL(/#\/settings$/)
     await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
     await expect(page.locator('.tabs [aria-current="page"]')).toHaveCount(0)
-    await page.getByRole('link', { name: 'Back' }).click()
+    await page.getByRole('link', { name: 'Back', exact: true }).click()
     await expect(page).toHaveURL(/#\/list$/)
   }
 })
@@ -199,4 +200,36 @@ test('the lit counter sees a lit background and a lit border', async ({ page }) 
     document.body.append(a, b)
   })
   expect(await litCount(page)).toBe(2)
+})
+
+test('About and Privacy are pages of their own, also once the service worker is in charge', async ({ page }) => {
+  await open(page, '#/settings')
+  await page.evaluate(async () => { await navigator.serviceWorker.ready })
+  await page.reload() // now the worker answers this page's requests
+  expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+
+  await page.getByRole('link', { name: 'About Sidedoor' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Sidedoor' })).toBeVisible()
+  await expect(page.getByRole('navigation')).toHaveCount(0) // not the app
+  await expect(page.getByRole('link', { name: 'Send feedback' })).toHaveAttribute('href', /^mailto:/)
+  expect(await litCount(page)).toBe(1)
+  await expectNoAxe(page, 'about')
+
+  await page.getByRole('link', { name: 'Privacy' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Privacy' })).toBeVisible()
+  await expect(page.getByText('Your check-in answers about energy and mood never leave your phone.')).toBeVisible()
+  expect(await litCount(page)).toBe(0)
+  await expectNoAxe(page, 'privacy')
+
+  await page.getByRole('link', { name: 'Open Sidedoor' }).click()
+  await expect(page.getByRole('navigation', { name: 'Screens' })).toBeVisible()
+})
+
+test('About follows the theme chosen in the app', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
+  await open(page, '#/settings')
+  await page.getByRole('button', { name: 'Dusk', exact: true }).click()
+  await page.getByRole('link', { name: 'About Sidedoor' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Sidedoor' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dusk')
 })

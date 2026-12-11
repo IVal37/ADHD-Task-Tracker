@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { copy } from '../copy.ts'
 import { accountState, deleteAccount } from '../data/session.ts'
 import { useLive } from './useLive.ts'
@@ -12,14 +12,18 @@ export function DeleteAccount() {
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
   const [deleted, setDeleted] = useState(false)
+  const said = useRef<HTMLParagraphElement>(null)
+  // The open dialog goes with the account, so focus moves to the line that says it is gone.
+  useEffect(() => { if (deleted) said.current?.focus() }, [deleted])
 
   const confirm = () => {
     setBusy(true)
     setNote('')
     deleteAccount()
       .then(result => {
-        if (result === 'done') setDeleted(true)
-        else setNote(words.deleteUnreachable)
+        if (result !== 'done') return setNote(words.deleteUnreachable)
+        dialog.current?.close()
+        setDeleted(true)
       })
       .catch((error: unknown) => {
         console.error(error)
@@ -30,7 +34,7 @@ export function DeleteAccount() {
 
   return (
     <div className="stack">
-      <p role="status">{deleted && !state?.account && words.deleted}</p>
+      <p ref={said} role="status" tabIndex={-1}>{deleted && !state?.account && words.deleted}</p>
       {/* An ended session can't prove who is asking, so sign in again first. */}
       {state?.account && !state.needsSignIn && (
         <>
@@ -39,9 +43,9 @@ export function DeleteAccount() {
               {words.delete}
             </button>
           </p>
-          <dialog ref={dialog} className="confirm" aria-labelledby="delete-title">
+          <dialog ref={dialog} className="confirm" aria-labelledby="delete-title" aria-describedby="delete-body">
             <h2 id="delete-title" className="heading">{words.deleteTitle}</h2>
-            <p>{words.deleteBody}</p>
+            <p id="delete-body">{words.deleteBody}</p>
             <p className="small" role="status">{note}</p>
             <p className="between">
               <button type="button" className="plain" onClick={() => dialog.current?.close()}>{words.cancel}</button>

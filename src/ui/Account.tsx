@@ -2,12 +2,20 @@ import { useState, type FormEvent } from 'react'
 import { copy } from '../copy.ts'
 import { accountState, sendCode, signInWithCode, signOut } from '../data/session.ts'
 import { useLive } from './useLive.ts'
+import { useOnline } from './useOnline.ts'
 
 const report = (error: unknown) => console.error(error)
 const words = copy.account
 
-/** Email, then the code from it. `email` is fixed when this device already belongs to an account. */
-function SignIn({ email: fixed }: { email?: string }) {
+type SignInProps = {
+  /** Fixed when this device already belongs to an account. */
+  email?: string
+  /** `'new'` is an account with no tasks or repeats yet. */
+  onSignedIn?: (result: 'ok' | 'new') => void
+}
+
+/** Email, then the code from it. First run uses it too. */
+export function SignIn({ email: fixed, onSignedIn }: SignInProps) {
   const [email, setEmail] = useState(fixed ?? '')
   const [code, setCode] = useState('')
   const [sent, setSent] = useState(false)
@@ -32,7 +40,8 @@ function SignIn({ email: fixed }: { email?: string }) {
   })
   const verify = run(async () => {
     const result = await signInWithCode(address, code)
-    if (result === 'wrong') setNote(words.wrongCode)
+    if (result === 'ok' || result === 'new') onSignedIn?.(result)
+    else if (result === 'wrong') setNote(words.wrongCode)
     else if (result === 'other-account') setNote(words.otherAccount)
     else if (result === 'unreachable') setNote(words.unreachable)
   })
@@ -109,6 +118,7 @@ function SignOut() {
 
 export function Account() {
   const state = useLive(accountState)
+  const online = useOnline()
   if (!state) return null
   const { account, needsSignIn, waiting } = state
   return (
@@ -128,7 +138,7 @@ export function Account() {
               <SignIn email={account.email} />
             </>
           ) : (
-            <p className="quiet small">{waiting ? words.waiting : words.synced}</p>
+            <p className="quiet small">{!online ? words.offline : waiting ? words.waiting : words.synced}</p>
           )}
           <SignOut />
         </>

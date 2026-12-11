@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { copy } from '../copy.ts'
 import type { RepeatRow } from '../data/types.ts'
 import { ruleText } from './format.ts'
+import { useKeepFocus } from './useKeepFocus.ts'
 import { useLinger } from './useLinger.ts'
 
 const UNDO_MS = 4000
@@ -20,6 +21,7 @@ export function RepeatItem({ rule, open, deleted, onToggle, onUndo, onGone, chil
   const linger = useLinger(UNDO_MS, deleted ? onGone : undefined)
   const undo = useRef<HTMLButtonElement>(null)
   const row = useRef<HTMLLIElement>(null)
+  useKeepFocus(row)
   // The Delete button is gone, so focus moves to Undo.
   useEffect(() => { if (deleted) undo.current?.focus() }, [deleted])
   // A row opened low on the screen would put its fields behind the capture bar.

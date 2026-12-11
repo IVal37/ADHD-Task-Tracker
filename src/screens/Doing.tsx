@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { copy } from '../copy.ts'
+import { couldntSave } from '../ui/saveNote.ts'
 import { loadDoing, stopDoing } from '../data/now.ts'
 import { completeTask } from '../data/tasks.ts'
 import { barSteps } from '../lib/doing.ts'
 import { Capture } from '../ui/Capture.tsx'
-import { leaveDoing } from '../ui/doingRoute.ts'
+import { leaveDoing, markFinished } from '../ui/doingRoute.ts'
 import { useLive } from '../ui/useLive.ts'
 import { useWakeLock } from '../ui/useWakeLock.ts'
 
 const DONE_MS = 200
-const report = (error: unknown) => console.error(error)
+// A write that didn't go through says so, in the one shared line.
+const report = couldntSave
 
 /** One task and nothing else: no tabs, no capture bar. */
 export function Doing() {
@@ -40,15 +42,25 @@ export function Doing() {
     stopDoing().then(leaveDoing).catch(report)
   }, [gone])
 
-  if (gone || !doing || !task) return <main className="screen doing" />
+  if (gone || !doing || !task) return <main className="screen doing" aria-busy="true" />
 
   const finish = () => {
     if (finished) return
     setFinished(data)
-    completeTask(task.id).catch(report)
-    stopDoing().catch(report)
+    // With reduced motion there is no movement to wait for.
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    window.setTimeout(leaveDoing, still ? 0 : DONE_MS)
+    const moved = still ? Promise.resolve() : new Promise(done => window.setTimeout(done, DONE_MS))
+    // Only a saved Done leaves. The write is to this device, so it is quick.
+    Promise.all([completeTask(task.id), moved])
+      .then(stopDoing)
+      .then(() => {
+        markFinished()
+        leaveDoing()
+      })
+      .catch((error: unknown) => {
+        setFinished(undefined)
+        report(error)
+      })
   }
 
   const steps = barSteps(doing.started_at, now, doing.minutes)
@@ -58,10 +70,14 @@ export function Doing() {
     <main className="screen doing">
       <h1 className="task-name">{task.title}</h1>
       {task.first_step && <p>{copy.doing.first(task.first_step)}</p>}
-      {/* No numbers unless tapped. A screen reader gets them from the name. */}
-      <button type="button" className="bar" aria-label={minutes} aria-pressed={numbers} onClick={() => setNumbers(!numbers)}>
+      {/* No numbers unless tapped. The bar is a button for that; a screen reader gets the progress beside it. */}
+      <button type="button" className="bar" aria-label={copy.doing.showMinutes} aria-pressed={numbers} onClick={() => setNumbers(!numbers)}>
         <span className="bar-track"><span className="bar-fill" style={{ width: `${(steps / doing.minutes) * 100}%` }} /></span>
       </button>
+      <span
+        className="visually-hidden" role="progressbar" aria-label={copy.doing.time}
+        aria-valuemin={0} aria-valuemax={doing.minutes} aria-valuenow={steps} aria-valuetext={minutes}
+      />
       {numbers && <p className="quiet small">{minutes}</p>}
       <button type="button" className="lit-button" data-dim={typing || undefined} data-pressed={!!finished || undefined} onClick={finish}>
         {copy.done}

@@ -4,9 +4,12 @@ const ordinal = (n: number) =>
   `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
 
 const appName = 'Sidedoor'
+/** Where Send feedback goes, here and on /about and /privacy. A placeholder until the beta has its own address. */
+const feedbackEmail = 'feedback@example.com'
 
 export const copy = {
   appName,
+  feedbackEmail,
   appDescription: 'A task list that gets you from stuck to doing something useful.',
   locale: 'en-US',
 
@@ -15,9 +18,11 @@ export const copy = {
     list: 'List',
     repeats: 'Repeats',
   },
-  tabsLabel: 'Main',
+  tabsLabel: 'Screens',
 
   settings: 'Settings',
+  /** The browser tab and window title for a screen. */
+  pageTitle: (screen: string) => `${screen} · ${appName}`,
   back: 'Back',
   undo: 'Undo',
   start: 'Start',
@@ -91,8 +96,12 @@ export const copy = {
     restToday: 'Rest today',
     resting: 'Resting today.',
     started: 'Started. That counts.',
+    finished: 'Done.',
   },
   doing: {
+    screenName: 'Doing',
+    time: 'Time',
+    showMinutes: 'Show minutes',
     first: (step: string) => `First: ${step}`,
     minutes: (gone: number, all: number) => `${gone} of ${all} minutes`,
   },
@@ -112,6 +121,9 @@ export const copy = {
     starters: { meds: 'Take meds', dishes: 'Dishes', trash: 'Trash', laundry: 'Laundry', bills: 'Pay bills' },
     addThese: 'Add these',
     skip: 'Skip',
+    signIn: 'Sign in',
+    signInTitle: 'Sign in to your account',
+    bringingIn: 'Bringing in your tasks.',
   },
   list: {
     screenName: 'List',
@@ -162,6 +174,10 @@ export const copy = {
     dayStartHint: 'Until then, it still counts as the day before.',
     hour: (h: number) => (h === 0 ? 'Midnight' : h === 12 ? 'Noon' : `${h} am`),
     saved: 'Saved.',
+    theme: 'Theme',
+    themes: { system: 'Same as this device', day: 'Day', dusk: 'Dusk' },
+    lowerContrast: 'Lower contrast',
+    lowerContrastHint: 'Makes the one lit area a softer yellow.',
   },
   nudge: {
     heading: 'Daily nudge',
@@ -178,6 +194,30 @@ export const copy = {
     blocked: "Notifications are blocked. Allow them in your device's settings to get a nudge.",
     // Generic on purpose: lock screens are public.
     text: 'Two small things are ready when you are.',
+  },
+  errors: {
+    couldntSave: "Couldn't save that. Try again.",
+    storageTitle: `${appName} can't save on this browser right now`,
+    storageHow: 'In a private window, open it in a normal one. Otherwise, check that this site is allowed to store data.',
+    crashTitle: "Something didn't load",
+    crashHow: 'Your tasks are still on this device. Reload to try again.',
+    reload: 'Reload',
+  },
+  aboutLinks: {
+    heading: 'About',
+    about: `About ${appName}`,
+    privacy: 'Privacy',
+    feedback: 'Send feedback',
+  },
+  update: {
+    ready: 'A new version is ready.',
+    button: 'Update',
+  },
+  counts: {
+    heading: 'Beta counts',
+    label: 'Send beta counts',
+    hint: 'How many times a day the app is opened, a check-in is done, avoid mode is used, and tasks are added, started and finished. Never what a task says, your check-in answers or who you are.',
+    privacy: 'What is counted',
   },
   exportData: {
     button: 'Export everything',
@@ -199,6 +239,7 @@ export const copy = {
     signedInAs: (email: string) => `Signed in as ${email}`,
     synced: 'Everything is synced.',
     waiting: 'Some changes are waiting to sync.',
+    offline: "Offline. Changes sync when you're back online.",
     again: 'Sign in again to sync. Your tasks are still here.',
     signOut: 'Sign out',
     signOutHint: 'Signing out removes your tasks from this device. They stay in your account.',

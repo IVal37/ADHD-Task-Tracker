@@ -76,7 +76,7 @@ test('after two done, one offer of two minutes', async ({ page }) => {
   await offer(page).getByRole('textbox', { name: "What's the very first move?" }).fill('open the folder')
   await offer(page).getByRole('button', { name: 'Start' }).click()
   await expect(page.getByText('First: open the folder')).toBeVisible()
-  await expect(button(page, '0 of 2 minutes')).toBeVisible()
+  await expect(page.getByRole('progressbar', { name: 'Time' })).toHaveAttribute('aria-valuetext', '0 of 2 minutes')
   expect((await row(page, 'Taxes')).first_step).toBe('open the folder')
 
   await button(page, 'Stop here').click()

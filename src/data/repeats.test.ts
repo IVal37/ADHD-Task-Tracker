@@ -83,6 +83,36 @@ test('changing back restores the rule and its copy exactly', async () => {
   expect(await copies()).toHaveLength(1)
 })
 
+test('two quick changes both count, because each starts from the rule as stored', async () => {
+  const id = await make(daily)
+  const before = await snapshot(id)
+  // As two taps on the day buttons: each turns one day off what the rule has.
+  const without = (day: number) => (r: Schedule): Schedule =>
+    ({ ...daily, weekdays: (r.weekdays.length ? r.weekdays : [0, 1, 2, 3, 4, 5, 6]).filter(d => d !== day) })
+  await Promise.all([setSchedule(without(6), before, today, now), setSchedule(without(0), before, today, now)])
+  expect(await rule(id)).toMatchObject({ freq: 'daily', weekdays: [1, 2, 3, 4, 5] })
+})
+
+test('a copy made after the row opened is still the one a change works from', async () => {
+  const every3: Schedule = { ...daily, freq: 'interval', interval_days: 3 }
+  const id = await make(every3)
+  expect(await openTasks()).toMatchObject([{ period_start: today }])
+  // The row opened in the moment before today's copy was made.
+  const used = await setSchedule({ ...every3, interval_days: 5 }, { rule: await rule(id), copy: null }, today, now)
+  expect(await rule(id)).toMatchObject({ interval_days: 5, starts_on: '2026-12-12' })
+  expect(used.copy).toMatchObject({ period_start: today, expires_on: '2026-12-09' })
+  // The next change starts from the same snapshot, so going back puts the copy back too.
+  await setSchedule(every3, used, today, now)
+  expect(await openTasks()).toMatchObject([{ period_start: today, expires_on: '2026-12-09' }])
+})
+
+test('a change that turns out to change nothing writes nothing', async () => {
+  const id = await make()
+  await signIn()
+  await setSchedule(() => null, await snapshot(id), today, now)
+  expect(await queued()).toEqual([])
+})
+
 test('after a change there is never more than one open copy', async () => {
   const id = await make()
   await setSchedule({ ...daily, freq: 'interval', interval_days: 3 }, await snapshot(id), today, now)

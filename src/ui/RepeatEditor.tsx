@@ -1,12 +1,14 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { copy } from '../copy.ts'
+import { couldntSave } from './saveNote.ts'
 import { pauseRepeat, renameRepeat, resumeRepeat, setSchedule } from '../data/repeats.ts'
 import type { RepeatRow } from '../data/types.ts'
-import { nextOccurrence, type Before, type Schedule } from '../lib/schedule.ts'
+import { nextOccurrence, type Before } from '../lib/schedule.ts'
 import { longDay } from './format.ts'
-import { ScheduleEditor } from './ScheduleEditor.tsx'
+import { ScheduleEditor, type Change } from './ScheduleEditor.tsx'
 
-const report = (error: unknown) => console.error(error)
+// A write that didn't go through says so, in the one shared line.
+const report = couldntSave
 
 type Props = { rule: RepeatRow; before: Before; today: string; onDelete: () => void }
 
@@ -14,9 +16,26 @@ export function RepeatEditor({ rule, before, today, onDelete }: Props) {
   const [rescheduled, setRescheduled] = useState(false)
   const next = rescheduled && !rule.paused ? nextOccurrence(rule, today) : null
 
-  const reschedule = (schedule: Schedule) => {
-    setRescheduled(true)
-    setSchedule(schedule, before, today).catch(report)
+  // Changes go one after another, each from the snapshot the first one settled on.
+  const queue = useRef<Promise<Before> | null>(null)
+  const reschedule = (change: Change) => {
+    let changed = false
+    const tracked: Change = stored => {
+      const next = change(stored)
+      changed = next !== null
+      return next
+    }
+    const from = queue.current ?? Promise.resolve(before)
+    queue.current = from
+      .then(used => setSchedule(tracked, used, today))
+      .then(used => {
+        if (changed) setRescheduled(true)
+        return used
+      })
+      .catch((error: unknown) => {
+        report(error)
+        return from
+      })
   }
   const rename = (input: HTMLInputElement) => {
     if (!input.value.trim()) input.value = rule.title
