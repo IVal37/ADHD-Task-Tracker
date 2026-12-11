@@ -132,9 +132,10 @@ export function Capture({ onTyping, onSaved, focus }: Props) {
 
   const browserSpeech = async (Class: NonNullable<ReturnType<typeof recognizerClass>>) => {
     const asking = await micAsking()
-    const current = listen(Class, copy.locale, asking ? ASKING_MS : START_MS)
+    // "Listening" shows on the browser's start event, as "Recording" waits for the mic.
+    const current = listen(Class, copy.locale, asking ? ASKING_MS : START_MS, () => setVoice('listening'))
     session.current = current
-    setVoice('listening')
+    setVoice('opening')
     const heard = await current.done
     if (heard.kind === 'text') put(heard.text)
     if (heard.kind === 'nothing') setNote(copy.capture.nothingHeard)
