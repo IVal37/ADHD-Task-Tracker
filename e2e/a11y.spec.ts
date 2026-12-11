@@ -92,6 +92,8 @@ async function doneWithTheClockStill(page: Page) {
   await openNow(page, [task(1, { title: 'Refill meds' })])
   await button(page, 'Just pick something').click()
   await door(page).getByRole('button', { name: 'Start' }).click()
+  // Doing finishes loading first: its first read needs a moment of the clock that is about to stop.
+  await expect(button(page, 'Done')).toBeVisible()
   await page.clock.pauseAt(la('2026-12-08T09:05'))
   await button(page, 'Done').click()
 }
